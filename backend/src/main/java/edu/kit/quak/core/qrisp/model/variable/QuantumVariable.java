@@ -18,7 +18,10 @@ public class QuantumVariable extends Statement {
     /** The id of the {@link edu.kit.quak.core.qrisp.model.QuantumSession} this variable lives in. */
     private final String sessionId;
 
-    /** The number of qubits */
+    /**
+     * The size as written in the code.
+     * Use {@link #qubitCount(int)} for the number of qubits
+     */
     private final Value size;
 
     public QuantumVariable(@NonNull String id, @NonNull String name, @NonNull String sessionId, @NonNull Value size) {
@@ -26,5 +29,14 @@ public class QuantumVariable extends Statement {
         this.name = name;
         this.sessionId = sessionId;
         this.size = size;
+    }
+
+    /**
+     * The number of qubits of this variable. {@code size} may name a constant, so the caller passes
+     * the size as a resolved number
+     * (e.g a signed float has one extra qubit for the sign, see {@link QuantumFloat#qubitCount(int)}).
+     */
+    public int qubitCount(int resolvedSize) {
+        return resolvedSize;
     }
 }
