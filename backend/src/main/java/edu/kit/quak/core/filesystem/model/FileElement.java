@@ -30,7 +30,7 @@ public abstract class FileElement {
         this.lastAccess = Instant.now();
     }
 
-    public FileElement(String name, String parentId) {
+    protected FileElement(String name, String parentId) {
         this.id = getIdPrefix() + "-" + UUID.randomUUID(); // ID generated in Domain (Best Practice)
         this.name = name;
         this.parentId = parentId;

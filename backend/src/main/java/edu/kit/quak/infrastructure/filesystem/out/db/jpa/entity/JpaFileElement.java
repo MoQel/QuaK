@@ -31,7 +31,7 @@ public abstract class JpaFileElement {
     @JoinColumn
     private JpaFileElementContainer parent;
 
-    public JpaFileElement(String name, JpaFileElementContainer parent) {
+    protected JpaFileElement(String name, JpaFileElementContainer parent) {
         this.name = name;
         this.parent = parent;
     }

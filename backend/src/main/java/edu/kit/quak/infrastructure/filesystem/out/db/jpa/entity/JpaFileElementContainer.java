@@ -19,7 +19,7 @@ public abstract class JpaFileElementContainer extends JpaFileElement {
         super();
     }
 
-    public JpaFileElementContainer(String name, JpaFileElementContainer parent) {
+    protected JpaFileElementContainer(String name, JpaFileElementContainer parent) {
         super(name, parent);
     }
 

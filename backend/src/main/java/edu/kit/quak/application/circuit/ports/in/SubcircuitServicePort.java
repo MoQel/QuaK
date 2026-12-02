@@ -25,6 +25,14 @@ public interface SubcircuitServicePort {
     Map<String, String> resolveNames(Collection<String> circuitIds, String projectId, User user);
 
     /**
+     * The circuit a subcircuit call points at, or empty when it cannot be read.
+     *
+     * <p>Bounded to the calling circuit's project for the same reason the name lookup is: the id
+     * comes from the client, so without the check a crafted circuit could read foreign circuits.
+     */
+    Optional<QuantumCircuit> resolveDefinition(String circuitId, String projectId, User user);
+
+    /**
      * The circuits of the project that can be dropped in as a subcircuit.
      *
      * <p>Only circuits that already exist are listed - unlike reading a circuit by file, this
@@ -33,14 +41,6 @@ public interface SubcircuitServicePort {
      *
      * @param excludeCircuitId the circuit being edited; a circuit cannot contain itself
      */
-    /**
-     * The circuit a subcircuit call points at, or empty when it cannot be read.
-     *
-     * <p>Bounded to the calling circuit's project for the same reason the name lookup is: the id
-     * comes from the client, so without the check a crafted circuit could read foreign circuits.
-     */
-    Optional<QuantumCircuit> resolveDefinition(String circuitId, String projectId, User user);
-
     List<SubcircuitOption> listAvailable(String projectId, String excludeCircuitId, User user);
 
     /**

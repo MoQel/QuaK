@@ -8,6 +8,7 @@ import edu.kit.quak.infrastructure.filesystem.out.db.jpa.entity.JpaDirectory;
 import edu.kit.quak.infrastructure.filesystem.out.db.jpa.entity.JpaFile;
 import edu.kit.quak.infrastructure.filesystem.out.db.jpa.entity.JpaFileElement;
 import edu.kit.quak.infrastructure.filesystem.out.db.jpa.entity.JpaProject;
+import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.context.annotation.Lazy;
@@ -30,39 +31,31 @@ public class FileElementJpaMapper {
         this.projectMapper = projectMapper;
     }
 
-    // Map polymorph FileElement
     public JpaFileElement toJpaEntity(FileElement domain) {
-        if (domain instanceof File f) {
-            return fileMapper.toJpaEntity(f);
-        } else if (domain instanceof Directory d) {
-            return directoryMapper.toJpaEntity(d);
-        } else if (domain instanceof Project p) {
-            return projectMapper.toJpaEntity(p);
-        }
-
-        throw new IllegalStateException("Unknown FileElement subtype: " + domain.getClass());
+        return switch (domain) {
+            case File f -> fileMapper.toJpaEntity(f);
+            case Directory d -> directoryMapper.toJpaEntity(d);
+            case Project p -> projectMapper.toJpaEntity(p);
+            default -> throw new IllegalStateException("Unknown FileElement subtype: " + domain.getClass());
+        };
     }
 
     public FileElement toDomainEntity(JpaFileElement jpa) {
-        if (jpa instanceof JpaFile f) {
-            return fileMapper.toDomainEntity(f);
-        } else if (jpa instanceof JpaDirectory d) {
-            return directoryMapper.toDomainEntity(d);
-        } else if (jpa instanceof JpaProject p) {
-            return projectMapper.toDomainEntity(p);
-        }
-
-        throw new IllegalStateException("Unknown JpaFileElement subtype: " + jpa.getClass());
+        return switch (jpa) {
+            case JpaFile f -> fileMapper.toDomainEntity(f);
+            case JpaDirectory d -> directoryMapper.toDomainEntity(d);
+            case JpaProject p -> projectMapper.toDomainEntity(p);
+            default -> throw new IllegalStateException("Unknown JpaFileElement subtype: " + jpa.getClass());
+        };
     }
 
-    // Map Set required for contents
     public Set<JpaFileElement> toJpaSet(Set<FileElement> domainSet) {
-        if (domainSet == null) return null;
+        if (domainSet == null) return new HashSet<>();
         return domainSet.stream().map(this::toJpaEntity).collect(Collectors.toSet());
     }
 
     public Set<FileElement> toDomainSet(Set<JpaFileElement> jpaSet) {
-        if (jpaSet == null) return null;
+        if (jpaSet == null) return new HashSet<>();
         return jpaSet.stream().map(this::toDomainEntity).collect(Collectors.toSet());
     }
 }

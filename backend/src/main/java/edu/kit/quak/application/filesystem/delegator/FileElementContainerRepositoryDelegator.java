@@ -77,15 +77,6 @@ public class FileElementContainerRepositoryDelegator {
     }
 
     /**
-     * Finds the root project ID for the given element by traversing up the
-     * hierarchy. If the
-     * element ID already belongs to a project (prefix 'p'), it returns the ID
-     * directly.
-     *
-     * @param elementId The ID of any file element (file, directory, or project)
-     * @return The project ID of the root project
-     */
-    /**
      * Marks the root project containing the given element as modified by
      * updating its lastAccess timestamp. No-op when no project can be resolved.
      *
@@ -100,6 +91,15 @@ public class FileElementContainerRepositoryDelegator {
             });
     }
 
+    /**
+     * Finds the root project ID for the given element by traversing up the
+     * hierarchy. If the
+     * element ID already belongs to a project (prefix 'p'), it returns the ID
+     * directly.
+     *
+     * @param elementId The ID of any file element (file, directory, or project)
+     * @return The project ID of the root project
+     */
     public Optional<String> findProjectIdByElementId(String elementId) {
         if (elementId == null || elementId.isBlank()) return Optional.empty();
 
