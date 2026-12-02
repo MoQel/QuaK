@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Cell } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Rectangle } from 'recharts';
+import type { BarShapeProps } from 'recharts';
 import { ChartContainer, ChartTooltip } from '@/components/ui/chart';
 import type { ChartConfig } from '@/components/ui/chart';
 import { RefreshCcw, FilterX, AlertTriangle } from 'lucide-react';
@@ -60,6 +61,11 @@ const eventCopy: Record<EventPanelType, { title: string; singular: string; plura
         description: 'Automatic end-of-circuit measurements for qubits without an explicit final measurement.',
     },
 };
+
+/** Colours each bar by the phase of its basis state. */
+const renderPhaseBar = (props: BarShapeProps) => (
+    <Rectangle {...props} fill={getBarColor(props.payload?.phase)} strokeWidth={0} />
+);
 
 export function ResultsView() {
     const { activeCircuit: circuit } = useCircuitTabs();
@@ -410,11 +416,7 @@ function ChartArea({
                             cursor={{ fill: 'var(--bg-light-hover)', opacity: 0.3 }}
                             content={<CustomTooltipContent sampleCount={sampleCount} />}
                         />
-                        <Bar dataKey="prob" radius={[4, 4, 0, 0]} maxBarSize={128}>
-                            {visibleData.map((entry) => (
-                                <Cell key={entry.state} fill={getBarColor(entry.phase)} strokeWidth={0} />
-                            ))}
-                        </Bar>
+                        <Bar dataKey="prob" radius={[4, 4, 0, 0]} maxBarSize={128} shape={renderPhaseBar} />
                     </BarChart>
                 </ChartContainer>
             </div>

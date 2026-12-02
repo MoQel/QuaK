@@ -173,6 +173,9 @@ export function ElementaryQuantumGate({
             onDragEnd={handleDragEnd}
             onClick={handleClick}
             onKeyDown={handleKeyDown}
+            role={isGhost ? undefined : 'button'}
+            tabIndex={isGhost ? undefined : 0}
+            aria-label={isGhost ? undefined : (definition.label ?? String(operation.identifier))}
             className={`absolute z-30 flex flex-col items-center group pointer-events-none ${isGhost ? 'opacity-50' : ''}`}
             style={{
                 top: visualTop,

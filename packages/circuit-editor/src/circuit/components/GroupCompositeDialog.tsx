@@ -22,7 +22,7 @@ export function GroupCompositeDialog({
     const [name, setName] = useState('custom_gate');
     const isValid = IDENTIFIER_REGEX.test(name.trim());
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = (e: React.SubmitEvent) => {
         e.preventDefault();
         if (!isValid) return;
         onSubmit(name.trim());
