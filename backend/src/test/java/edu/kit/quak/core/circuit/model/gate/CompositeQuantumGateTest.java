@@ -73,8 +73,10 @@ class CompositeQuantumGateTest {
 
     @Test
     void callRejectsWrongArity() {
+        GateDefinition bell = bell();
+        List<ElementSelector> qubits = List.of(qubit(0));
         InvalidOperationConfigurationException ex = assertThrows(InvalidOperationConfigurationException.class, () ->
-            new CompositeQuantumGate(bell(), false, List.of(qubit(0)))
+            new CompositeQuantumGate(bell, false, qubits)
         );
 
         assertTrue(ex.getMessage().contains("expects 2 qubit(s) but got 1"), ex.getMessage());
@@ -82,9 +84,9 @@ class CompositeQuantumGateTest {
 
     @Test
     void callRejectsRepeatedQubit() {
-        assertThrows(InvalidOperationConfigurationException.class, () ->
-            new CompositeQuantumGate(bell(), false, List.of(qubit(0), qubit(0)))
-        );
+        GateDefinition bell = bell();
+        List<ElementSelector> qubits = List.of(qubit(0), qubit(0));
+        assertThrows(InvalidOperationConfigurationException.class, () -> new CompositeQuantumGate(bell, false, qubits));
     }
 
     // --- which qubits are actually used ---
@@ -195,8 +197,9 @@ class CompositeQuantumGateTest {
     void directRecursionIsRejected() {
         GateDefinition loop = new GateDefinition("loop", List.of("a", "b"));
 
+        CompositeQuantumGate selfCall = new CompositeQuantumGate(loop, false, List.of(loop.selectorFor("a"), loop.selectorFor("b")));
         InvalidOperationConfigurationException ex = assertThrows(InvalidOperationConfigurationException.class, () ->
-            loop.addOperation(new CompositeQuantumGate(loop, false, List.of(loop.selectorFor("a"), loop.selectorFor("b"))))
+            loop.addOperation(selfCall)
         );
 
         assertTrue(ex.getMessage().contains("recursive"), ex.getMessage());
@@ -211,9 +214,8 @@ class CompositeQuantumGateTest {
         // inner using outer would close the cycle outer -> inner -> outer.
         assertTrue(outer.dependsOn(inner));
         assertFalse(inner.dependsOn(outer));
-        assertThrows(InvalidOperationConfigurationException.class, () ->
-            inner.addOperation(new CompositeQuantumGate(outer, false, List.of(inner.selectorFor("a"), inner.selectorFor("b"))))
-        );
+        CompositeQuantumGate outerCall = new CompositeQuantumGate(outer, false, List.of(inner.selectorFor("a"), inner.selectorFor("b")));
+        assertThrows(InvalidOperationConfigurationException.class, () -> inner.addOperation(outerCall));
     }
 
     /** Using the same gate twice is not recursion and must stay allowed. */
@@ -234,8 +236,7 @@ class CompositeQuantumGateTest {
         GateDefinition bell = bell();
         GateDefinition outer = new GateDefinition("outer", List.of("a", "b"));
 
-        assertThrows(InvalidOperationConfigurationException.class, () ->
-            outer.addOperation(new CompositeQuantumGate(bell, false, List.of(qubit(0), qubit(1))))
-        );
+        CompositeQuantumGate bellCall = new CompositeQuantumGate(bell, false, List.of(qubit(0), qubit(1)));
+        assertThrows(InvalidOperationConfigurationException.class, () -> outer.addOperation(bellCall));
     }
 }

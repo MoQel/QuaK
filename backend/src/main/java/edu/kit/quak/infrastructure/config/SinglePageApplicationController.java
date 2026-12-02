@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 @Controller
 public class SinglePageApplicationController {
 
-    @GetMapping({ "/login", "/project/{projectId}", "/profile", "/settings" })
+    @GetMapping({ "/login", "/project/*", "/profile", "/settings" })
     public String forwardToApplication() {
         return "forward:/index.html";
     }

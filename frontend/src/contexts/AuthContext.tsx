@@ -67,7 +67,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     }, []);
 
     useEffect(() => {
-        checkAuthStatus().then();
+        void checkAuthStatus();
     }, [checkAuthStatus]);
 
     const login = useCallback((provider: 'google' | 'github' = 'google') => {

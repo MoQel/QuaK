@@ -112,8 +112,10 @@ class GateDefinitionTest {
 
     @Test
     void instantiateRejectsWrongArity() {
+        GateDefinition bell = bell();
+        List<ElementSelector> qubits = List.of(qubit(0));
         InvalidOperationConfigurationException ex = assertThrows(InvalidOperationConfigurationException.class, () ->
-            bell().instantiate(List.of(qubit(0)))
+            bell.instantiate(qubits)
         );
 
         assertTrue(ex.getMessage().contains("expects 2 qubit(s) but got 1"), ex.getMessage());
@@ -122,7 +124,9 @@ class GateDefinitionTest {
     /** `bell q[0], q[0]` would turn `cx a, b` into a self-controlled gate. */
     @Test
     void instantiateRejectsRepeatedQubit() {
-        assertThrows(InvalidOperationConfigurationException.class, () -> bell().instantiate(List.of(qubit(0), qubit(0))));
+        GateDefinition bell = bell();
+        List<ElementSelector> qubits = List.of(qubit(0), qubit(0));
+        assertThrows(InvalidOperationConfigurationException.class, () -> bell.instantiate(qubits));
     }
 
     /** A body reaching into a real register would make the gate depend on where it was defined. */
@@ -130,8 +134,9 @@ class GateDefinitionTest {
     void bodyRejectsOperationOnForeignRegister() {
         GateDefinition bell = new GateDefinition("bell", List.of("a", "b"));
 
+        ElementaryQuantumGate foreignGate = new ElementaryQuantumGate(QuantumOperationLibrary.H, false, List.of(qubit(0)), List.of(), 0.0);
         InvalidOperationConfigurationException ex = assertThrows(InvalidOperationConfigurationException.class, () ->
-            bell.addOperation(new ElementaryQuantumGate(QuantumOperationLibrary.H, false, List.of(qubit(0)), List.of(), 0.0))
+            bell.addOperation(foreignGate)
         );
 
         assertTrue(ex.getMessage().contains("may only use its own qubit parameters"), ex.getMessage());
@@ -148,17 +153,20 @@ class GateDefinitionTest {
 
     @Test
     void duplicateParameterNamesAreRejected() {
-        assertThrows(InvalidOperationConfigurationException.class, () -> new GateDefinition("bad", List.of("a", "a")));
+        List<String> parameters = List.of("a", "a");
+        assertThrows(InvalidOperationConfigurationException.class, () -> new GateDefinition("bad", parameters));
     }
 
     @Test
     void emptyParameterListIsRejected() {
-        assertThrows(InvalidOperationConfigurationException.class, () -> new GateDefinition("bad", List.of()));
+        List<String> parameters = List.of();
+        assertThrows(InvalidOperationConfigurationException.class, () -> new GateDefinition("bad", parameters));
     }
 
     @Test
     void blankNameIsRejected() {
-        assertThrows(InvalidOperationConfigurationException.class, () -> new GateDefinition("  ", List.of("a")));
+        List<String> parameters = List.of("a");
+        assertThrows(InvalidOperationConfigurationException.class, () -> new GateDefinition("  ", parameters));
     }
 
     /** Nesting is the point of a container: a definition's body may itself be built from expansions. */

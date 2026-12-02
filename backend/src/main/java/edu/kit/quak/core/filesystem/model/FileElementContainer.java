@@ -14,9 +14,9 @@ import java.util.stream.Stream;
  *
  * @author Henrik K
  */
-public abstract class FileElementContainer<T extends FileElementContainer<T>> extends FileElement<T> {
+public abstract class FileElementContainer extends FileElement {
 
-    protected Set<FileElement<?>> contents = new HashSet<>();
+    protected Set<FileElement> contents = new HashSet<>();
 
     protected FileElementContainer(String name, String parentId) {
         super(name, parentId);
@@ -26,15 +26,15 @@ public abstract class FileElementContainer<T extends FileElementContainer<T>> ex
         super();
     }
 
-    public Set<FileElement<?>> getContents() {
+    public Set<FileElement> getContents() {
         return Collections.unmodifiableSet(contents);
     }
 
-    public void setContents(Set<FileElement<?>> contents) {
+    public void setContents(Set<FileElement> contents) {
         this.contents = contents;
     }
 
-    public void addChild(FileElement<?> child) {
+    public void addChild(FileElement child) {
         // No duplicate names within one parent
         if (hasChildWithName(child.getName(), null)) {
             throw new DuplicateNameException(child.getName(), this.getName());
@@ -44,7 +44,7 @@ public abstract class FileElementContainer<T extends FileElementContainer<T>> ex
         child.setParentId(this.getId());
     }
 
-    public void removeChild(FileElement<?> child) {
+    public void removeChild(FileElement child) {
         this.contents.remove(child);
         // Delete aggregate reference
         if (child.getParentId() != null && child.getParentId().equals(this.getId())) {
@@ -59,7 +59,7 @@ public abstract class FileElementContainer<T extends FileElementContainer<T>> ex
             .flatMap(element ->
                 switch (element) {
                     case File file -> Stream.of(file);
-                    case FileElementContainer<?> container -> container.allFiles().stream();
+                    case FileElementContainer container -> container.allFiles().stream();
                     default -> Stream.empty();
                 }
             )

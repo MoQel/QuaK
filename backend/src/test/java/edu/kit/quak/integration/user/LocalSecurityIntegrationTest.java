@@ -2,6 +2,7 @@ package edu.kit.quak.integration.user;
 
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -50,11 +51,12 @@ class LocalSecurityIntegrationTest {
     }
 
     @Test
-    void localUserCanManageProjectsWithoutCredentialsOrCsrfToken() throws Exception {
+    void localUserCanManageProjectsWithoutCredentials() throws Exception {
         String projectName = "Local Project " + UUID.randomUUID();
         MvcResult createResult = mockMvc
             .perform(
                 post("/api/project")
+                    .with(csrf())
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(objectMapper.createObjectNode().put("name", projectName).toString())
             )
@@ -73,14 +75,27 @@ class LocalSecurityIntegrationTest {
         mockMvc
             .perform(
                 patch("/api/project/{projectId}", projectId)
+                    .with(csrf())
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(objectMapper.createObjectNode().put("name", renamedProject).toString())
             )
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.name").value(renamedProject));
 
-        mockMvc.perform(delete("/api/project/{projectId}", projectId)).andExpect(status().isNoContent());
+        mockMvc.perform(delete("/api/project/{projectId}", projectId).with(csrf())).andExpect(status().isNoContent());
 
         mockMvc.perform(get("/api/project")).andExpect(status().isOk()).andExpect(jsonPath("$[*].id", not(hasItem(projectId))));
+    }
+
+    /** Every request is authenticated here, so the token is what keeps other sites from acting as the local user. */
+    @Test
+    void unsafeRequestsWithoutCsrfTokenAreRejected() throws Exception {
+        mockMvc
+            .perform(
+                post("/api/project")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.createObjectNode().put("name", "Forged " + UUID.randomUUID()).toString())
+            )
+            .andExpect(status().isForbidden());
     }
 }

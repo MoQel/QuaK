@@ -298,7 +298,7 @@ class SubcircuitServiceTest {
             new ArrayList<>(),
             callsCircuitId
         );
-        QuantumCircuit circuit = QuantumCircuit.builder()
+        return QuantumCircuit.builder()
             .id(id)
             .projectId(PROJECT)
             .fileId(fileId)
@@ -306,6 +306,5 @@ class SubcircuitServiceTest {
             .registers(List.of())
             .layers(List.of(new Layer(new ArrayList<>(List.of(call)))))
             .build();
-        return circuit;
     }
 }

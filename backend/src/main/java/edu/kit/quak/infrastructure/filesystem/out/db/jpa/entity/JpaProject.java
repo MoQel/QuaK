@@ -11,7 +11,7 @@ import lombok.Setter;
 @DiscriminatorValue("project")
 @Getter
 @Setter
-public class JpaProject extends JpaFileElementContainer<JpaProject> {
+public class JpaProject extends JpaFileElementContainer {
 
     /**
      * The UUID of the user who owns this project. We store only the ID to avoid coupling filesystem

@@ -316,27 +316,38 @@ public class QuantumCircuit extends ElementWithId {
             // 'for' loop CANNOT be replaced with enhanced 'for'
             for (QuantumOperation operation : layers.get(idx).getQuantumOperations()) {
                 if (operation.getId().equals(operationId)) {
-                    validateOperationSelectors(operation, targetQubits, controlQubits, classicBits);
-
-                    // Set new target and control qubits.
-                    operation.setTargetQubits(targetQubits);
-                    if (operation instanceof Measurement measurement) {
-                        measurement.setControlQubits(List.of());
-                        if (classicBits != null) {
-                            measurement.setClassicBits(classicBits);
-                        }
-                    } else {
-                        operation.setControlQubits(controlQubits == null ? List.of() : controlQubits);
-                    }
-
-                    // Move operation to new layer.
-                    layers.get(idx).removeQuantumOperation(operation);
-                    rescheduleOperations();
-                    addQuantumOperation(operation, layerIdx); // Add and reorganize again.
+                    moveFoundOperation(layers.get(idx), operation, layerIdx, targetQubits, controlQubits, classicBits);
                     break;
                 }
             }
         }
+    }
+
+    private void moveFoundOperation(
+        Layer currentLayer,
+        QuantumOperation operation,
+        int layerIdx,
+        List<ElementSelector> targetQubits,
+        List<ElementSelector> controlQubits,
+        List<ElementSelector> classicBits
+    ) {
+        validateOperationSelectors(operation, targetQubits, controlQubits, classicBits);
+
+        // Set new target and control qubits.
+        operation.setTargetQubits(targetQubits);
+        if (operation instanceof Measurement measurement) {
+            measurement.setControlQubits(List.of());
+            if (classicBits != null) {
+                measurement.setClassicBits(classicBits);
+            }
+        } else {
+            operation.setControlQubits(controlQubits == null ? List.of() : controlQubits);
+        }
+
+        // Move operation to new layer.
+        currentLayer.removeQuantumOperation(operation);
+        rescheduleOperations();
+        addQuantumOperation(operation, layerIdx); // Add and reorganize again.
     }
 
     public void removeQuantumOperation(String operationId) {
@@ -773,7 +784,6 @@ public class QuantumCircuit extends ElementWithId {
         layers.removeIf(layer -> layer.getQuantumOperations().isEmpty());
     }
 
-    // TODO HashMap statt ArrayList?
     private QuantumRegister findQuantumRegisterById(String quantumRegisterId) {
         for (Register register : registers) {
             if (register.getId().equals(quantumRegisterId)) {
