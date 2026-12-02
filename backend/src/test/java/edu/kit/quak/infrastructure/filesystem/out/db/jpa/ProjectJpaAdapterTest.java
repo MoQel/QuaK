@@ -44,7 +44,7 @@ public class ProjectJpaAdapterTest {
         assertEquals("ProjectA", p.getName());
         assertEquals(1, p.getContents().size());
 
-        FileElement<?> loadedDir = p.getContents().iterator().next();
+        FileElement loadedDir = p.getContents().iterator().next();
         assertInstanceOf(Directory.class, loadedDir);
         assertEquals("Dir", loadedDir.getName());
 

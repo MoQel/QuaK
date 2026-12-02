@@ -30,8 +30,8 @@ public class FileElementJpaMapper {
         this.projectMapper = projectMapper;
     }
 
-    // Map polymorph FileElement<?>
-    public JpaFileElement<?> toJpaEntity(FileElement<?> domain) {
+    // Map polymorph FileElement
+    public JpaFileElement toJpaEntity(FileElement domain) {
         if (domain instanceof File f) {
             return fileMapper.toJpaEntity(f);
         } else if (domain instanceof Directory d) {
@@ -43,7 +43,7 @@ public class FileElementJpaMapper {
         throw new IllegalStateException("Unknown FileElement subtype: " + domain.getClass());
     }
 
-    public FileElement<?> toDomainEntity(JpaFileElement<?> jpa) {
+    public FileElement toDomainEntity(JpaFileElement jpa) {
         if (jpa instanceof JpaFile f) {
             return fileMapper.toDomainEntity(f);
         } else if (jpa instanceof JpaDirectory d) {
@@ -56,12 +56,12 @@ public class FileElementJpaMapper {
     }
 
     // Map Set required for contents
-    public Set<JpaFileElement<?>> toJpaSet(Set<FileElement<?>> domainSet) {
+    public Set<JpaFileElement> toJpaSet(Set<FileElement> domainSet) {
         if (domainSet == null) return null;
         return domainSet.stream().map(this::toJpaEntity).collect(Collectors.toSet());
     }
 
-    public Set<FileElement<?>> toDomainSet(Set<JpaFileElement<?>> jpaSet) {
+    public Set<FileElement> toDomainSet(Set<JpaFileElement> jpaSet) {
         if (jpaSet == null) return null;
         return jpaSet.stream().map(this::toDomainEntity).collect(Collectors.toSet());
     }

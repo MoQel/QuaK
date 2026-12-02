@@ -42,7 +42,7 @@ class DirectoryJpaMapperTest {
         File child = new File("Child", dir.getId());
         dir.addChild(child);
 
-        JpaFileElement<?> mockJpaFile = new JpaFile("Child_JPA", null);
+        JpaFileElement mockJpaFile = new JpaFile("Child_JPA", null);
         when(elementMapper.toJpaSet(anySet())).thenReturn(Set.of(mockJpaFile));
 
         // Act
@@ -69,7 +69,7 @@ class DirectoryJpaMapperTest {
         JpaFile f = new JpaFile("F", jpa);
         jpa.setContents(Set.of(f));
 
-        FileElement<?> mockDomainFile = new File("F_DOMAIN", "d-ignore");
+        FileElement mockDomainFile = new File("F_DOMAIN", "d-ignore");
         when(elementMapper.toDomainSet(anySet())).thenReturn(Set.of(mockDomainFile));
 
         // Act

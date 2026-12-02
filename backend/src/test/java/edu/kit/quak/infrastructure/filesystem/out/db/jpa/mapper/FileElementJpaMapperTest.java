@@ -43,7 +43,7 @@ class FileElementJpaMapperTest {
         when(fileMapper.toJpaEntity(file)).thenReturn(expectedJpa);
 
         // Act
-        JpaFileElement<?> result = mapper.toJpaEntity(file);
+        JpaFileElement result = mapper.toJpaEntity(file);
 
         // Assert
         assertEquals(expectedJpa, result);
@@ -59,7 +59,7 @@ class FileElementJpaMapperTest {
         doReturn(expectedJpa).when(directoryMapper).toJpaEntity(dir);
 
         // Act
-        JpaFileElement<?> result = mapper.toJpaEntity(dir);
+        JpaFileElement result = mapper.toJpaEntity(dir);
 
         // Assert
         assertEquals(expectedJpa, result);
@@ -69,9 +69,7 @@ class FileElementJpaMapperTest {
     @Test
     void mapUnknownTypeThrows() {
         // Arrange
-        // Use a local class to satisfy the recursive generic type T extends
-        // FileElement<T>
-        class UnknownFileElement extends FileElement<UnknownFileElement> {
+        class UnknownFileElement extends FileElement {
 
             public UnknownFileElement(String name, String parentId) {
                 super(name, parentId);

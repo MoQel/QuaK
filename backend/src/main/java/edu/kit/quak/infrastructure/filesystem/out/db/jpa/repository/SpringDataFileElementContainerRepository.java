@@ -6,7 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface SpringDataFileElementContainerRepository extends JpaRepository<JpaFileElementContainer<?>, String> {
+public interface SpringDataFileElementContainerRepository extends JpaRepository<JpaFileElementContainer, String> {
     /**
      * Finds the owner ID of the root project containing the given element. Uses a
      * recursive CTE to

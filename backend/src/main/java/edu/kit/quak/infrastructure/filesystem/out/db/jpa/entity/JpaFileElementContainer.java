@@ -10,22 +10,22 @@ import lombok.Getter;
 
 @Entity
 @Getter
-public abstract class JpaFileElementContainer<SELF extends JpaFileElementContainer<SELF>> extends JpaFileElement<SELF> {
+public abstract class JpaFileElementContainer extends JpaFileElement {
 
     @OneToMany(mappedBy = "parent", orphanRemoval = true, cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    protected Set<JpaFileElement<?>> contents = new HashSet<>();
+    protected Set<JpaFileElement> contents = new HashSet<>();
 
     protected JpaFileElementContainer() {
         super();
     }
 
-    public JpaFileElementContainer(String name, JpaFileElementContainer<?> parent) {
+    public JpaFileElementContainer(String name, JpaFileElementContainer parent) {
         super(name, parent);
     }
 
-    public void setContents(Set<JpaFileElement<?>> contents) {
+    public void setContents(Set<JpaFileElement> contents) {
         this.contents = contents;
-        for (JpaFileElement<?> element : contents) {
+        for (JpaFileElement element : contents) {
             element.setParent(this);
         }
     }

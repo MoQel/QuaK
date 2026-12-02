@@ -30,7 +30,7 @@ public class FileElementDtoMapper {
         this.directoryMapper = directoryMapper;
     }
 
-    public FileElementDto toDto(FileElement<?> element) {
+    public FileElementDto toDto(FileElement element) {
         if (element instanceof File file) {
             return fileMapper.toDetailsResponse(file);
         } else if (element instanceof Directory dir) {
@@ -40,7 +40,7 @@ public class FileElementDtoMapper {
         }
     }
 
-    public List<FileElementDto> mapSetToList(Set<FileElement<?>> set) {
+    public List<FileElementDto> mapSetToList(Set<FileElement> set) {
         if (set == null) {
             return null;
         }

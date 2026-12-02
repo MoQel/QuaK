@@ -29,7 +29,7 @@ public class FileElementContainerRepositoryDelegator {
         this.registry = registry;
     }
 
-    public <T extends FileElementContainer<?>> T save(T container) {
+    public <T extends FileElementContainer> T save(T container) {
         if (container == null) return null;
 
         char prefix = container.getIdPrefix();
@@ -48,13 +48,13 @@ public class FileElementContainerRepositoryDelegator {
             });
     }
 
-    public Optional<FileElementContainer<?>> findContainerById(String id) {
+    public Optional<FileElementContainer> findContainerById(String id) {
         if (id == null || id.isBlank()) return Optional.empty();
 
         char prefix = id.charAt(0);
 
         // Resolve repo by prefix and delegate findById call
-        return registry.getRepository(prefix).flatMap(repo -> repo.findById(id).map(c -> (FileElementContainer<?>) c));
+        return registry.getRepository(prefix).flatMap(repo -> repo.findById(id));
     }
 
     /**

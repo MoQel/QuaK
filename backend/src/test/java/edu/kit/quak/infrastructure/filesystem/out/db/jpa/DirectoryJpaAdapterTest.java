@@ -46,7 +46,7 @@ class DirectoryJpaAdapterTest {
         assertEquals("Dir", d.getName());
         assertEquals(1, d.getContents().size());
 
-        FileElement<?> child = d.getContents().iterator().next();
+        FileElement child = d.getContents().iterator().next();
         assertInstanceOf(File.class, child);
         assertEquals("File.txt", child.getName());
 
@@ -72,7 +72,7 @@ class DirectoryJpaAdapterTest {
         Directory saved = adapter.save(dir);
 
         Directory loaded = adapter.findById(saved.getId()).orElseThrow();
-        FileElement<?> fileToRemove = loaded.getContents().iterator().next();
+        FileElement fileToRemove = loaded.getContents().iterator().next();
 
         loaded.removeChild(fileToRemove);
 
