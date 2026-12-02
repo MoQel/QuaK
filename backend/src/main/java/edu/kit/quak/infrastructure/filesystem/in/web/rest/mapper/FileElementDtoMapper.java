@@ -7,7 +7,6 @@ import edu.kit.quak.infrastructure.filesystem.in.web.rest.dto.FileElementDto;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
@@ -23,13 +22,13 @@ import org.springframework.stereotype.Component;
 @Component
 public class FileElementDtoMapper {
 
-    @Autowired
-    @Lazy
-    protected FileDtoMapper fileMapper;
+    private final FileDtoMapper fileMapper;
+    private final DirectoryDtoMapper directoryMapper;
 
-    @Autowired
-    @Lazy
-    protected DirectoryDtoMapper directoryMapper;
+    public FileElementDtoMapper(@Lazy FileDtoMapper fileMapper, @Lazy DirectoryDtoMapper directoryMapper) {
+        this.fileMapper = fileMapper;
+        this.directoryMapper = directoryMapper;
+    }
 
     public FileElementDto toDto(FileElement<?> element) {
         if (element instanceof File file) {

@@ -15,7 +15,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mapstruct.factory.Mappers;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.util.ReflectionTestUtils;
 
 @UnitTest
 @ExtendWith(MockitoExtension.class)
@@ -28,14 +27,10 @@ class FileElementJpaMapperTest {
 
     @BeforeEach
     void setUp() {
-        mapper = Mappers.getMapper(FileElementJpaMapper.class);
         fileMapper = spy(Mappers.getMapper(FileJpaMapper.class));
         directoryMapper = spy(Mappers.getMapper(DirectoryJpaMapper.class));
         projectMapper = spy(Mappers.getMapper(ProjectJpaMapper.class));
-
-        ReflectionTestUtils.setField(mapper, "fileMapper", fileMapper);
-        ReflectionTestUtils.setField(mapper, "directoryMapper", directoryMapper);
-        ReflectionTestUtils.setField(mapper, "projectMapper", projectMapper);
+        mapper = new FileElementJpaMapper(fileMapper, directoryMapper, projectMapper);
     }
 
     @Test

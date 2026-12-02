@@ -431,8 +431,13 @@ public final class QasmCodeGenerator {
         if (source == null) {
             return subcircuitGateName(definitionCircuitId);
         }
-        String sanitized = source.replaceAll("[^a-zA-Z0-9_]", "_").replaceAll("_+", "_").toLowerCase(Locale.ROOT);
-        sanitized = sanitized.replaceAll("^_+|_+$", "");
+        String sanitized = source.replaceAll("\\W", "_").replaceAll("_+", "_").toLowerCase(Locale.ROOT);
+        if (sanitized.startsWith("_")) {
+            sanitized = sanitized.substring(1);
+        }
+        if (sanitized.endsWith("_")) {
+            sanitized = sanitized.substring(0, sanitized.length() - 1);
+        }
         // A leading digit is not an identifier, and an empty name is none either.
         if (sanitized.isEmpty() || Character.isDigit(sanitized.charAt(0))) {
             sanitized = "sub_" + sanitized;

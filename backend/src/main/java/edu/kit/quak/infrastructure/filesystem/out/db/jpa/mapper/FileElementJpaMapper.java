@@ -10,25 +10,25 @@ import edu.kit.quak.infrastructure.filesystem.out.db.jpa.entity.JpaFileElement;
 import edu.kit.quak.infrastructure.filesystem.out.db.jpa.entity.JpaProject;
 import java.util.Set;
 import java.util.stream.Collectors;
-import org.mapstruct.Mapper;
-import org.mapstruct.MappingConstants;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
+import org.springframework.stereotype.Component;
 
-@Mapper(componentModel = MappingConstants.ComponentModel.SPRING)
-public abstract class FileElementJpaMapper {
+@Component
+public class FileElementJpaMapper {
 
-    @Autowired
-    @Lazy
-    protected FileJpaMapper fileMapper;
+    private final FileJpaMapper fileMapper;
+    private final DirectoryJpaMapper directoryMapper;
+    private final ProjectJpaMapper projectMapper;
 
-    @Autowired
-    @Lazy
-    protected DirectoryJpaMapper directoryMapper;
-
-    @Autowired
-    @Lazy
-    protected ProjectJpaMapper projectMapper;
+    public FileElementJpaMapper(
+        @Lazy FileJpaMapper fileMapper,
+        @Lazy DirectoryJpaMapper directoryMapper,
+        @Lazy ProjectJpaMapper projectMapper
+    ) {
+        this.fileMapper = fileMapper;
+        this.directoryMapper = directoryMapper;
+        this.projectMapper = projectMapper;
+    }
 
     // Map polymorph FileElement<?>
     public JpaFileElement<?> toJpaEntity(FileElement<?> domain) {

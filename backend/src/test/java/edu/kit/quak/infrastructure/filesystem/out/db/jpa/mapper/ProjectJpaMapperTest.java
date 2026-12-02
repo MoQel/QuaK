@@ -32,7 +32,7 @@ class ProjectJpaMapperTest {
     @BeforeEach
     void setUp() {
         mapper = Mappers.getMapper(ProjectJpaMapper.class);
-        elementMapper = spy(Mappers.getMapper(FileElementJpaMapper.class));
+        elementMapper = mock(FileElementJpaMapper.class);
         ReflectionTestUtils.setField(mapper, "fileElementJpaMapper", elementMapper);
     }
 
