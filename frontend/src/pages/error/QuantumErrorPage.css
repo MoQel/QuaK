@@ -1,0 +1,153 @@
+@font-face {
+    font-family: 'Besley';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('../../assets/fonts/besley-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Victor Mono';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('../../assets/fonts/victor-mono-latin-400-normal.woff2') format('woff2');
+}
+
+.quantum-error {
+    /* Animation controls */
+    --cycle: 3.6s;
+    --needle-swing: 35deg;
+    --glitch: 4px;
+
+    font-family: 'Besley', Georgia, serif;
+}
+
+.quantum-error-mono,
+.quantum-error-circuit {
+    font-family: 'Victor Mono', ui-monospace, monospace;
+}
+
+.quantum-error-gate {
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--landing-ink);
+    cursor: pointer;
+}
+
+.quantum-error-gate:hover,
+.quantum-error-gate:focus-visible {
+    background: var(--landing-ink);
+    color: var(--landing-canvas);
+}
+
+.quantum-error-circuit {
+    overflow: visible;
+    fill: var(--landing-ink);
+    font-size: 24px;
+}
+
+.quantum-error-circuit rect {
+    fill: var(--landing-canvas);
+    stroke: var(--landing-ink);
+}
+
+.quantum-error-circuit path {
+    fill: none;
+    stroke: var(--landing-ink);
+    stroke-width: 1.5;
+}
+
+.quantum-error-circuit .quantum-error-wire {
+    stroke: var(--landing-wire);
+}
+
+.quantum-error-code {
+    font-size: 64px;
+    letter-spacing: -0.06em;
+    animation: quantum-error-collapse var(--cycle) steps(1) infinite;
+}
+
+.quantum-error-small {
+    font-size: 14px;
+}
+
+/* The code stays blurred until the photon reaches the meter at 60% of the cycle. */
+.quantum-error-photon {
+    fill: var(--landing-accent);
+    animation: quantum-error-travel var(--cycle) linear infinite;
+}
+
+.quantum-error-needle {
+    transform-origin: 254px 52px;
+    animation: quantum-error-measure var(--cycle) ease-out infinite;
+}
+
+.quantum-error-ghost {
+    fill: var(--landing-accent);
+    opacity: 0;
+    animation: quantum-error-flicker var(--cycle) steps(1) infinite;
+}
+
+@keyframes quantum-error-travel {
+    60% {
+        transform: translateX(174px);
+        opacity: 1;
+    }
+    61%,
+    100% {
+        transform: translateX(174px);
+        opacity: 0;
+    }
+}
+
+@keyframes quantum-error-measure {
+    0%,
+    60%,
+    100% {
+        transform: rotate(calc(var(--needle-swing) * -1));
+    }
+    64% {
+        transform: rotate(calc(var(--needle-swing) * 1.3));
+    }
+    68% {
+        transform: rotate(calc(var(--needle-swing) * 0.7));
+    }
+    72%,
+    92% {
+        transform: rotate(var(--needle-swing));
+    }
+}
+
+@keyframes quantum-error-collapse {
+    0% {
+        opacity: 0.3;
+    }
+    60%,
+    100% {
+        opacity: 1;
+    }
+}
+
+@keyframes quantum-error-flicker {
+    0%,
+    24%,
+    48% {
+        opacity: 0.5;
+        transform: translateX(calc(var(--glitch) * -1));
+    }
+    12%,
+    36% {
+        opacity: 0.5;
+        transform: translateX(var(--glitch));
+    }
+    60%,
+    100% {
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .quantum-error-circuit * {
+        animation: none;
+    }
+}

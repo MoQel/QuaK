@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, R
 import { api } from '@/api/api';
 import { API_BASE_URL } from '@/api/backendUrls';
 import type { AuthStatusResponse } from '@/api/dto/auth';
+import QuantumErrorPage from '@/pages/error/QuantumErrorPage';
 
 // Minimal user identity for AuthContext
 interface User {
@@ -40,6 +41,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     const [user, setUser] = useState<User | null>(null);
     const [guestEnabled, setGuestEnabled] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
+    const [backendUnavailable, setBackendUnavailable] = useState(false);
 
     const checkAuthStatus = useCallback(async () => {
         try {
@@ -47,6 +49,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
                 credentials: 'include', // Important: include cookies
             });
 
+            setBackendUnavailable(response.status >= 502 && response.status <= 504);
             if (response.ok) {
                 const data: AuthStatusResponse = await response.json();
                 setGuestEnabled(data.guestEnabled);
@@ -60,6 +63,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
             }
         } catch (error) {
             console.error('Failed to check auth status:', error);
+            setBackendUnavailable(error instanceof TypeError);
             setUser(null);
         } finally {
             setIsLoading(false);
@@ -112,5 +116,9 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         [user, guestEnabled, isLoading, login, signInAsGuest, upgradeGuest, logout, checkAuthStatus],
     );
 
-    return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+    return (
+        <AuthContext.Provider value={value}>
+            {backendUnavailable ? <QuantumErrorPage kind="unavailable" /> : children}
+        </AuthContext.Provider>
+    );
 };

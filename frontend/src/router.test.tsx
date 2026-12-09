@@ -134,4 +134,10 @@ describe('landing page with original application URLs', () => {
             await screen.findByText('This email address is already associated with another sign-in method.'),
         ).toBeInTheDocument();
     });
+
+    it('shows the quantum not found page for unknown routes', () => {
+        visit('/does/not/exist');
+        expect(screen.getByRole('heading', { name: 'This page was in superposition' })).toBeInTheDocument();
+        expect(screen.queryByTestId('application-layout')).not.toBeInTheDocument();
+    });
 });
