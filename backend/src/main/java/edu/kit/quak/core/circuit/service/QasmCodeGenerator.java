@@ -226,7 +226,7 @@ public final class QasmCodeGenerator {
     private static String wrapInLoop(String body, int repeatCount, int depth) {
         // Inclusive stop, so [0:n-1] is exactly n passes. The counter is unused — the body is the
         // same every time, which is the very reason this is a frame and not an unrolled sweep.
-        return "%sfor uint %s in [0:%d] {\n%s%s}\n".formatted(indent(depth), loopVariable(depth), repeatCount - 1, body, indent(depth));
+        return indent(depth) + "for uint " + loopVariable(depth) + " in [0:" + (repeatCount - 1) + "] {\n" + body + indent(depth) + "}\n";
     }
 
     private static String loopVariable(int depth) {
@@ -305,7 +305,7 @@ public final class QasmCodeGenerator {
             takenNames.add(name);
             nameByShape.put(shape, name);
             nameByDefinition.put(definition.getId(), name);
-            declarations.add("gate %s %s {\n%s}\n".formatted(name, String.join(", ", definition.getParameterNames()), body));
+            declarations.add("gate " + name + " " + String.join(", ", definition.getParameterNames()) + " {\n" + body + "}\n");
         }
         return nameByDefinition;
     }
