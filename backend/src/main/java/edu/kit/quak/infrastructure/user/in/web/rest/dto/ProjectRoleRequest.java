@@ -1,14 +1,16 @@
 package edu.kit.quak.infrastructure.user.in.web.rest.dto;
 
-import jakarta.validation.constraints.NotBlank;
+import edu.kit.quak.core.user.model.ProjectRole;
+import jakarta.validation.constraints.NotNull;
+import java.util.UUID;
 
 /**
  * Request DTO for assigning a role to a user on a project.
  *
- * @param userId the UUID of the user to assign the role to (as string)
- * @param role   the role to assign (e.g., "VIEWER")
+ * @param userId the UUID of the user to assign the role to
+ * @param role   the role to assign
  */
 public record ProjectRoleRequest(
-    @NotBlank(message = "User ID must not be blank") String userId,
-    @NotBlank(message = "Role must not be blank") String role
+    @NotNull(message = "User ID is required") UUID userId,
+    @NotNull(message = "Role is required") ProjectRole role
 ) {}
