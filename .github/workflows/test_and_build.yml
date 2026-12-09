@@ -1,4 +1,4 @@
-name: PR CI Pipeline
+name: CI
 
 on:
   push:
@@ -12,81 +12,42 @@ on:
       - "merge/**"
       - "feature/**"
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
 jobs:
-  test:
-    name: test
-    permissions:
-      contents: read
-      pull-requests: read
+  backend:
+    name: backend
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - uses: ./.github/actions/setup
         with:
-          ref: ${{ github.head_ref }}
+          java: "true"
 
-      - name: Set up JDK 21
-        uses: actions/setup-java@c1e323688fd81a25caa38c78aa6df2d33d3e20d9 # v4
-        with:
-          java-version: '21'
-          distribution: 'temurin'
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
-
-      - name: Check Code Formatting (Spotless)
-        if: github.event_name == 'pull_request'
+      - name: Check code formatting (Spotless)
         run: |
           cd backend
           ./gradlew spotlessCheck || {
-            echo "❌ Code formatting check failed!"
-            echo ""
-            echo "Please run the following command locally to fix formatting:"
-            echo "  cd backend && ./gradlew spotlessApply"
-            echo ""
-            echo "Then commit and push the changes."
+            echo "::error::Formatting check failed. Run 'cd backend && ./gradlew spotlessApply' and commit the result."
             exit 1
           }
 
-      - name: Run Tests
-        run: cd backend && ./gradlew :test
-
-  build:
-    name: build
-    needs: test
-    permissions:
-      contents: read
-      pull-requests: read
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.head_ref }}
-      
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
-        with:
-          java-version: '21'
-          distribution: 'temurin'
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
-
-      - name: Build with Gradle
-        run: cd backend && ./gradlew :bootJar
+      - name: Run tests
+        run: cd backend && ./gradlew test
 
   production-image:
     name: production image
-    needs: test
-    permissions:
-      contents: read
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.head_ref }}
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
 
       - name: Build production image
         run: docker build --build-arg SKIP_FRONTEND=false --tag quak-production:test --file backend/Dockerfile .
@@ -104,23 +65,14 @@ jobs:
 
   js-checks:
     name: js checks
-    permissions:
-      contents: read
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.head_ref }}
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
 
-      - name: Set up Node
-        uses: actions/setup-node@v4
+      - uses: ./.github/actions/setup
         with:
-          node-version: '22'
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci --ignore-scripts
+          node: "true"
 
       - name: Lint
         run: npm run lint
