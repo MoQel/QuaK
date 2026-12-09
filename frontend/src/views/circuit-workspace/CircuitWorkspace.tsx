@@ -1,6 +1,7 @@
 import {
     CircuitDragProvider,
     CircuitStoreProvider,
+    CircuitToolbar,
     CircuitView,
     CircuitWorkspaceShell,
     LibraryView,
@@ -21,13 +22,21 @@ import { useProject } from '@/contexts/ProjectContext.tsx';
 import { openTab } from '@/store/tabs/tabsSlice.ts';
 import { NewSubcircuitDialog } from '@/views/circuit-workspace/NewSubcircuitDialog.tsx';
 import { removeSubcircuit, useSubcircuitOptions } from '@/views/circuit-workspace/subcircuits.ts';
+import { QuantikzExportButton } from '@/views/circuit-workspace/notation/QuantikzExportButton.tsx';
+import { ParseEditorButton } from '@/views/circuit-workspace/ParseEditorButton.tsx';
 
 const LIBRARY_VISIBILITY_STORAGE_KEY = 'circuit-workspace-library-collapsed';
 
 function CircuitWorkspaceContent() {
     const { setSelectedOperation } = usePanelData();
-    const { activeCircuitTabId, activeCircuit, activeCircuitError, activeCircuitLoading, reloadActiveCircuit } =
-        useCircuitTabs();
+    const {
+        activeCircuitTabId,
+        activeCircuit,
+        setActiveCircuit,
+        activeCircuitError,
+        activeCircuitLoading,
+        reloadActiveCircuit,
+    } = useCircuitTabs();
     const [operations, setOperations] = useState<OperationDefinitionResponse[]>([]);
     const dispatch = useDispatch();
 
@@ -68,7 +77,24 @@ function CircuitWorkspaceContent() {
                 />
             );
         }
-        return <CircuitView header={<CircuitTabBar />} subcircuits={subcircuits} />;
+        return (
+            <CircuitView
+                header={<CircuitTabBar />}
+                footer={
+                    <div className="shrink-0 overflow-x-auto border-t border-border bg-bg-subtle px-4 py-2">
+                        <CircuitToolbar
+                            start={
+                                <>
+                                    <QuantikzExportButton circuit={activeCircuit} />
+                                    <ParseEditorButton circuit={activeCircuit} setCircuit={setActiveCircuit} />
+                                </>
+                            }
+                        />
+                    </div>
+                }
+                subcircuits={subcircuits}
+            />
+        );
     };
 
     return (
