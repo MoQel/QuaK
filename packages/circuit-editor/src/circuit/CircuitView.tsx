@@ -61,10 +61,12 @@ type Selection = {
 interface CircuitViewProps {
     /** Host-specific chrome above the canvas, such as the web IDE's file tabs. */
     header?: ReactNode;
+    /** Host-specific chrome below the canvas that stays in place while the circuit scrolls. */
+    footer?: ReactNode;
     subcircuits?: SubcircuitOption[];
 }
 
-export function CircuitView({ header, subcircuits: availableSubcircuits = [] }: Readonly<CircuitViewProps>) {
+export function CircuitView({ header, footer, subcircuits: availableSubcircuits = [] }: Readonly<CircuitViewProps>) {
     const { circuit, setCircuit } = useCircuitStore();
     const { removeQuantumOperation, addQuantumOperation } = createCircuitMutations(circuit, setCircuit);
     const {
@@ -667,6 +669,7 @@ export function CircuitView({ header, subcircuits: availableSubcircuits = [] }: 
                         onSubmit={handleSubcircuitMappingSubmit}
                     />
                 </div>
+                {footer}
                 {/* Outside the scrolling canvas: these are modals, not part of the circuit. */}
                 <RotationAngleDialog
                     target={angleTarget}
