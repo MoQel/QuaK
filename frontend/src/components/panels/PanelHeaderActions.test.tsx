@@ -4,11 +4,6 @@ import type { IDockviewHeaderActionsProps } from 'dockview-react';
 import { PanelHeaderActions } from './PanelHeaderActions.tsx';
 import { useCircuitTabs } from '@/contexts/CircuitTabsContext.tsx';
 
-// Partial mock: the toolbar is stubbed, but CircuitStoreProvider around it stays real.
-vi.mock('@quak/circuit-editor', async (importOriginal) => ({
-    ...(await importOriginal<typeof import('@quak/circuit-editor')>()),
-    CircuitToolbar: () => <div data-testid="circuit-toolbar" />,
-}));
 vi.mock('@/views/text-editor-view/components/CodeToolbar.tsx', () => ({
     CodeToolbar: () => <div data-testid="code-toolbar" />,
 }));
@@ -40,22 +35,19 @@ describe('PanelHeaderActions', () => {
         });
     });
 
-    it('shows the circuit toolbar when the circuit panel is active', () => {
-        render(<PanelHeaderActions {...makeProps('circuit')} />);
-        expect(screen.queryByTestId('circuit-toolbar')).not.toBeNull();
-        expect(screen.queryByTestId('code-toolbar')).toBeNull();
+    it('renders nothing for the circuit panel', () => {
+        const { container } = render(<PanelHeaderActions {...makeProps('circuit')} />);
+        expect(container).toBeEmptyDOMElement();
     });
 
     it('shows the code toolbar (generate code) when the code panel is active', () => {
         render(<PanelHeaderActions {...makeProps('code')} />);
         expect(screen.queryByTestId('code-toolbar')).not.toBeNull();
-        expect(screen.queryByTestId('circuit-toolbar')).toBeNull();
     });
 
     it('renders nothing for other panels', () => {
-        render(<PanelHeaderActions {...makeProps('inspector')} />);
-        expect(screen.queryByTestId('circuit-toolbar')).toBeNull();
-        expect(screen.queryByTestId('code-toolbar')).toBeNull();
+        const { container } = render(<PanelHeaderActions {...makeProps('inspector')} />);
+        expect(container).toBeEmptyDOMElement();
     });
 
     it('renders nothing when no file is open', () => {
