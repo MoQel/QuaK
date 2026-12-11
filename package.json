@@ -4,6 +4,8 @@
     "private": true,
     "description": "QuaK - Quantum Knowledge Editor",
     "scripts": {
+        "check": "npm run check:backend && npm run lint && npm run lint:boundaries && npm run check:generated && npm run typecheck && npm run test:frontend && npm run test:packages && npm run test:extension",
+        "check:backend": "cd backend && ./gradlew spotlessCheck test",
         "test": "npm run test:all",
         "test:all": "npm run test:backend & npm run test:frontend & wait",
         "test:backend": "cd backend && ./gradlew test",
@@ -22,7 +24,7 @@
         "typecheck:extension": "cd vscode-extension && npm run typecheck",
         "build:extension": "cd vscode-extension && npm run build",
         "package:extension": "cd vscode-extension && npm run check:vsix",
-        "dev:backend": "cd backend && ./gradlew bootRun",
+        "dev:backend": "cd backend && ./gradlew bootRun -PjvmArgs=-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=5005",
         "dev:frontend": "cd frontend && npm run dev",
         "build": "npm run build:backend",
         "build:backend": "cd backend && ./gradlew buildProduction",
@@ -42,6 +44,9 @@
         "prettier": "^3.8.1",
         "typescript-eslint": "^8.72.1",
         "vitest": "^4.1.12"
+    },
+    "engines": {
+        "node": ">=22"
     },
     "workspaces": [
         "frontend",

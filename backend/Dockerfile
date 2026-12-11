@@ -43,7 +43,7 @@ COPY backend/gradle ./gradle
 COPY backend/src ./src
 
 # Copy the npm workspace metadata so frontend installs use the checked-in lockfile.
-COPY package.json package-lock.json /workspace/
+COPY package.json package-lock.json .nvmrc .java-version /workspace/
 COPY packages /workspace/packages
 
 # Copy frontend source code only for prod build

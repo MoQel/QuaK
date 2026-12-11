@@ -1,190 +1,132 @@
 # QuaK IDE
 
-[![License](https://img.shields.io/github/license/MoQel/QuaK)](LICENSE) 
+[![License](https://img.shields.io/github/license/MoQel/QuaK)](LICENSE)
 [![CI](https://img.shields.io/github/actions/workflow/status/MoQel/QuaK/test_and_build.yml?label=CI)](https://github.com/MoQel/QuaK/actions/workflows/test_and_build.yml)
 
 ## About
 
 This repository contains the source code for the Quantum Kit (QuaK) Web IDE.
 
-## Docker Workflows
+| Folder | Content |
+| --- | --- |
+| `backend/` | Spring Boot API and the language servers for the code editor |
+| `frontend/` | Web IDE (React, Vite) |
+| `packages/` | TypeScript packages shared by the frontend and the VS Code extension |
+| `vscode-extension/` | VS Code extension for editing OpenQASM files with the circuit editor |
 
-### Local Passwordless Deployment
+[AGENTS.md](AGENTS.md#repository-layout) describes the layout in more detail.
 
-For a trusted, single-user installation, start the complete application with:
+## Quick start
+
+For a trusted, single-user installation you only need [Docker](https://docs.docker.com/get-docker/) with Docker Compose 2.24 or newer:
 
 ```bash
 docker compose -f docker-compose.local.yaml up --build
 ```
 
-Then open `http://localhost:8080`. QuaK opens the project dashboard without an
-OAuth login; projects can be created and opened in the editor normally. Project
-data is persisted in the `local-db` Docker volume.
+Then open `http://localhost:8080`. QuaK opens the project dashboard without an OAuth login. Project data is persisted in the `local-db` Docker volume.
 
 > [!WARNING]
-> Local mode automatically authenticates every request as its single local user.
-> The Compose file binds QuaK and MariaDB to `127.0.0.1` for that reason. Do not
-> change those bindings or expose a local-profile deployment to an untrusted
-> network. Use the production workflow when access control is required.
+> This setup has no login: anyone who can reach it acts as the local user.
+> Do not expose it to a network, use the [production setup](#production) instead.
 
-### Development Workflow (Docker-only)
+## Requirements
 
-This ensures a consistent environment. Rebuild the backend image after backend
-or LSP dependency changes.
+| Tool | Version | Needed for |
+| --- | --- | --- |
+| Docker Compose | 2.24 or newer | Quick start, database, production |
+| Java | 21, see [`.java-version`](.java-version) | Backend development |
+| Node.js | 22, see [`.nvmrc`](.nvmrc) | Frontend, packages and extension development |
+| Python | 3.10 or newer | Local language servers only |
+| Go | 1.24.4 or newer | Local language servers only |
 
-1. **Create the environment file once:**
+## Development
 
-    ```bash
-    cp backend/.env.example backend/.env
-    ```
+Install the npm workspace dependencies once from the repository root. The frontend, the shared packages and the VS Code extension are linked from there:
 
-2. **Start Backend & Database:**
-    * **Linux/macOS:**
+```bash
+npm ci
+```
 
-        ```bash
-        docker compose -f docker-compose.dev.yaml up --build
-        ```
+During development, QuaK runs with the `local` profile: there is no login and no OAuth credentials are needed.
 
-    * **Windows:**
+All setups in this README use port `8080`, so only one of them can run at a time. Stop the others first, for example with `docker compose -f docker-compose.local.yaml down`.
 
-        ```powershell
-        docker-compose -f docker-compose.dev.yaml up --build
-        ```
+### Standard setup
 
-    * Runs the Spring Boot backend on port `8080`.
-    * Runs MariaDB on port `3306`.
-    * *Note:* The backend does **not** serve frontend files in this mode.
+The database runs in Docker, the backend and the frontend run on your machine. Frontend changes are reloaded instantly, backend changes need a restart of step 2.
 
-3. **Start Frontend:**
-    In a new terminal:
-
-    ```bash
-    cd frontend
-    npm run dev
-    ```
-
-### Hybrid Workflow (Debugger-Friendly)
-
-**Recommended for backend development.** This allows you to run the backend in your IDE or via terminal with a debugger while using Docker for the database.
-
-1. **Set up the local language servers and environment once:**
-
-    Follow [`backend/lsp/README.md`](backend/lsp/README.md), including creation
-    of `backend/application-local.yaml` and `backend/.env`.
-
-2. **Start Database:**
+1. Start the database:
 
     ```bash
     docker compose -f docker-compose.dev.yaml up -d database
     ```
 
-3. **Start Backend (with Debugging):**
-    You can run the backend in debug mode via terminal. It will listen on port **5005** for a debugger while the API remains on **8080**.
+2. Start the backend. It serves the API on port `8080` and accepts a debugger on port `5005`:
 
     ```bash
-    cd backend
-    ./gradlew bootRun -PjvmArgs="-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=5005"
+    npm run dev:backend
     ```
 
-    * **Port 8080:** Standard Web/API (Frontend stays connected).
-    * **Port 5005:** Debugging (Connect your IDE here via "Remote JVM Debug").
-
-4. **Start Frontend:**
+3. In a second terminal, start the frontend:
 
     ```bash
-    cd frontend
-    npm run dev
+    npm run dev:frontend
     ```
 
-Access the app at `http://localhost:5173`.
+4. Open `http://localhost:5173`. QuaK opens the project dashboard directly.
 
-### Production Workflow
+The code editor's language servers are optional. Without them, the backend starts normally and logs that LSP support is disabled. To use them, follow [`backend/lsp/README.md`](backend/lsp/README.md) once.
 
-To run the full application (Backend + Frontend served statically):
+### Frontend-only setup
 
-1. **Create and configure the environment files once:**
+If you only work on the frontend, the backend can run in Docker instead, with the language servers included. Backend changes then need a rebuild with `--build`.
+
+```bash
+docker compose -f docker-compose.dev.yaml up --build
+```
+
+In a second terminal, start the frontend with `npm run dev:frontend` and open `http://localhost:5173`.
+
+Before opening a pull request, run `npm run check`. [CONTRIBUTING.md](CONTRIBUTING.md#checks) describes the checks and the workflow.
+
+## Production
+
+The production setup serves the frontend from the backend. Users sign in with Google or GitHub, or as a guest.
+
+1. Create the environment files once:
 
     ```bash
     cp .env.prod.example .env.prod
     cp backend/.env.example backend/.env
     ```
 
-    Set a strong, unique `MARIADB_ROOT_PASSWORD` and the externally visible
-    `FRONTEND_URL` in `.env.prod`. The URL must include its scheme and origin,
-    without a trailing slash or path. Configure the OAuth credentials in
-    `backend/.env`.
+2. In `.env.prod`, set a strong, unique `MARIADB_ROOT_PASSWORD` and the externally visible
+    `FRONTEND_URL`. The URL must include its scheme and origin, without a trailing slash or path.
 
-2. **Start Application:**
+3. Register QuaK with Google, GitHub or both, and set the credentials in `backend/.env`:
+
+    | Provider | Callback URL to register | Variables |
+    | --- | --- | --- |
+    | Google | `<FRONTEND_URL>/login/oauth2/code/google` | `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` |
+    | GitHub | `<FRONTEND_URL>/login/oauth2/code/github` | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` |
+
+    Other providers are not supported. The `OIDC_*` variables belong to Google, which signs users in with OpenID Connect.
+
+    > [!IMPORTANT]
+    > Guest accounts are enabled by default: anyone can use QuaK without signing in, also without any provider configured. [`backend/README.md`](backend/README.md#guest-accounts) describes how to turn them off.
+
+4. Start the application in the background:
 
     ```bash
-    docker compose --env-file .env.prod -f docker-compose.prod.yaml up --build
+    docker compose --env-file .env.prod -f docker-compose.prod.yaml up -d --build
     ```
 
-    * Builds the frontend and serves it via the backend.
-    * Runs the Spring Boot backend and MariaDB.
-    * Access the app at `http://localhost:8080` (or the configured production port).
+    QuaK listens on port `8080`. Put a reverse proxy with TLS in front of it, so users reach it over HTTPS at `FRONTEND_URL`. The proxy has to pass the `X-Forwarded-*` headers, QuaK builds the callback URLs from them.
 
-#### Guest Accounts
+## Contributing
 
-Visitors can try QuaK without signing in. Guest accounts are **enabled by default**, also in production. Set these variables in `backend/.env` to change that:
-
-| Variable                 | Default | Description                                                                                                 |
-| ------------------------ | ------- | ----------------------------------------------------------------------------------------------------------- |
-| `GUEST_ENABLED`          | `true`  | Set to `false` to disable guest accounts.                                                                   |
-| `GUEST_MAX_INACTIVITY`   | `PT2H`  | Inactivity after which a guest and its projects are deleted. Must exceed the session timeout of one hour.   |
-| `GUEST_CLEANUP_INTERVAL` | `PT15M` | How often inactive guests are deleted.                                                                      |
-
-Durations use the ISO-8601 format.
-
-## Developing
-
-Please have a look at the [developer guidelines](/docs/DEVELOPMENT.md).
-
-## Testing
-
-### Backend Tests
-
-To run the backend tests, execute the following command in the `backend` directory:
-
-```bash
-./gradlew test
-```
-
-### Frontend Tests
-
-To run the frontend tests, execute the following command in the `frontend` directory:
-
-```bash
-npm run test
-```
-
-## Deployment
-
-Deployment is managed separately. Pushes to this repository do not deploy automatically.
-The workflow builds `backend/Dockerfile` and runs the image behind Traefik. `main` is served at the production domain, any other branch at its own preview domain.
-
-## Legacy Execution (Not Recommended)
-
-*Note: This method is deprecated. Please use the Docker Development Workflow above.*
-
-To run the QuaK editor manually without Docker, run:
-`gradlew bootRun`
-inside the `backend` directory
-
-### Dependencies
-
-The project requires the following dependencies to be installed on the system:
-
-* Java >= Version 21
-
-### Automatic installation of nodejs
-
-Through the use of the [gradle-node-plugin], the project can automatically install `npm`.
-If you want to use this feature, run any gradle-command with the flag `-PdownloadNode` (i.e. `gradlew :bootRun -PdownloadNode`).
-
-If you wish to remove the custom nodejs install, run `gradlew :removeCustomNode`.
-
-[gradle-node-plugin]: https://github.com/node-gradle/gradle-node-plugin
+Please read [CONTRIBUTING.md](CONTRIBUTING.md). Contributions written with an AI assistant follow the conventions in [AGENTS.md](AGENTS.md).
 
 ## License
 
