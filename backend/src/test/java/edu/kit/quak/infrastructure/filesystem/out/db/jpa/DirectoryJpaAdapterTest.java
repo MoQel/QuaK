@@ -12,13 +12,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.transaction.annotation.Transactional;
 
 @IntegrationTest
 @DataJpaTest
 @org.springframework.context.annotation.ComponentScan(basePackages = "edu.kit.quak.infrastructure.filesystem.out.db.jpa.mapper")
 @Import({ DirectoryJpaAdapter.class, ProjectJpaAdapter.class })
-@Transactional
 class DirectoryJpaAdapterTest {
 
     @Autowired
@@ -48,7 +46,7 @@ class DirectoryJpaAdapterTest {
         assertEquals("Dir", d.getName());
         assertEquals(1, d.getContents().size());
 
-        FileElement<?> child = d.getContents().iterator().next();
+        FileElement child = d.getContents().iterator().next();
         assertInstanceOf(File.class, child);
         assertEquals("File.txt", child.getName());
 
@@ -74,7 +72,7 @@ class DirectoryJpaAdapterTest {
         Directory saved = adapter.save(dir);
 
         Directory loaded = adapter.findById(saved.getId()).orElseThrow();
-        FileElement<?> fileToRemove = loaded.getContents().iterator().next();
+        FileElement fileToRemove = loaded.getContents().iterator().next();
 
         loaded.removeChild(fileToRemove);
 

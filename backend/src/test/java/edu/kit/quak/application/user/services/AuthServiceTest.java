@@ -2,6 +2,7 @@ package edu.kit.quak.application.user.services;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import edu.kit.quak.application.user.dto.AuthStatusResponse;
 import edu.kit.quak.application.user.dto.LogoutResponse;
@@ -64,7 +65,7 @@ class AuthServiceTest {
             mockUser.setAvatarUrl("https://example.com/avatar.jpg");
 
             // Mock the repository to return the user
-            org.mockito.Mockito.when(userRepository.findByIssuerAndSub(TEST_ISSUER, TEST_SUBJECT)).thenReturn(Optional.of(mockUser));
+            when(userRepository.findByIssuerAndSub(TEST_ISSUER, TEST_SUBJECT)).thenReturn(Optional.of(mockUser));
 
             AuthStatusResponse result = authService.getAuthenticationStatus(Optional.of(authenticatedUser));
 

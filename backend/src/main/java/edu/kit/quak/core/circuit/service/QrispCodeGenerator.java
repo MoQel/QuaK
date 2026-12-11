@@ -40,7 +40,6 @@ public final class QrispCodeGenerator {
                     .append(regName)
                     .append("')\n");
             }
-            // TODO classical register?
         }
 
         codeStringBuilder.append("\n");
@@ -132,24 +131,24 @@ public final class QrispCodeGenerator {
     private static String getOperatorMethodName(QuantumOperation quantumOperation) {
         // operationDefinition sitzt seit der Composite-Einfuehrung pro Subklasse: nur Operationen mit
         // Library-Definition haben eine. Ein Subcircuit hat keine und wird hier nicht abgebildet.
-        QuantumOperationLibrary operationDefinition;
-        if (quantumOperation instanceof ElementaryQuantumGate elementaryQuantumGate) {
-            operationDefinition = elementaryQuantumGate.getOperationDefinition();
-        } else if (quantumOperation instanceof Measurement measurement) {
-            operationDefinition = measurement.getOperationDefinition();
-        } else {
+        QuantumOperationLibrary operationDefinition = switch (quantumOperation) {
+            case ElementaryQuantumGate elementaryQuantumGate -> elementaryQuantumGate.getOperationDefinition();
+            case Measurement measurement -> measurement.getOperationDefinition();
+            default -> null;
+        };
+        if (operationDefinition == null) {
             return "";
         }
         String operatorCode = toCode(operationDefinition);
 
         if (quantumOperation.isInverseForm()) {
-            switch (operatorCode) {
-                case "s":
-                    return "s_dg";
-                case "t":
-                    return "t_dg";
-                // R-Rotationen werden über negativen Winkel im toCode() umgesetzt
+            if ("s".equals(operatorCode)) {
+                return "s_dg";
             }
+            if ("t".equals(operatorCode)) {
+                return "t_dg";
+            }
+            // R-Rotationen werden über negativen Winkel im toCode() umgesetzt
         }
 
         // Qrisp mappt CCX-Gatter vorzugsweise auf mcx

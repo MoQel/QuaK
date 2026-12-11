@@ -32,7 +32,7 @@ class ProjectJpaMapperTest {
     @BeforeEach
     void setUp() {
         mapper = Mappers.getMapper(ProjectJpaMapper.class);
-        elementMapper = spy(Mappers.getMapper(FileElementJpaMapper.class));
+        elementMapper = mock(FileElementJpaMapper.class);
         ReflectionTestUtils.setField(mapper, "fileElementJpaMapper", elementMapper);
     }
 
@@ -45,7 +45,7 @@ class ProjectJpaMapperTest {
 
         JpaDirectory mockJpaDir = new JpaDirectory("Dir_JPA", null);
         JpaFile mockJpaFile = new JpaFile("F_JPA", null);
-        Set<JpaFileElement<?>> mockJpaContents = Set.of(mockJpaDir, mockJpaFile);
+        Set<JpaFileElement> mockJpaContents = Set.of(mockJpaDir, mockJpaFile);
 
         when(elementMapper.toJpaSet(anySet())).thenReturn(mockJpaContents);
 
@@ -67,12 +67,12 @@ class ProjectJpaMapperTest {
         JpaDirectory d = new JpaDirectory("Dir", jpa);
         JpaFile f = new JpaFile("F", d);
 
-        Set<JpaFileElement<?>> jpaContents = Set.of(d, f);
+        Set<JpaFileElement> jpaContents = Set.of(d, f);
         jpa.setContents(jpaContents);
 
         Directory mockDomainDir = new Directory("Dir_Domain", "p-mock");
         File mockDomainFile = new File("F_Domain", "d-mock");
-        Set<FileElement<?>> mockDomainContents = Set.of(mockDomainDir, mockDomainFile);
+        Set<FileElement> mockDomainContents = Set.of(mockDomainDir, mockDomainFile);
 
         when(elementMapper.toDomainSet(anySet())).thenReturn(mockDomainContents);
 

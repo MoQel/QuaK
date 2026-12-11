@@ -13,13 +13,13 @@ import lombok.Setter;
 @DiscriminatorValue("file")
 @Getter
 @Setter
-public class JpaFile extends JpaFileElement<JpaFile> {
+public class JpaFile extends JpaFileElement {
 
     protected JpaFile() {
         super();
     }
 
-    public JpaFile(String name, JpaFileElementContainer<?> parent) {
+    public JpaFile(String name, JpaFileElementContainer parent) {
         super(name, parent);
     }
 }

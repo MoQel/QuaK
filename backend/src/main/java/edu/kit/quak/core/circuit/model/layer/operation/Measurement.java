@@ -9,7 +9,7 @@ import lombok.NonNull;
 @Getter
 public class Measurement extends QuantumOperation {
 
-    private QuantumOperationLibrary operationDefinition;
+    private final QuantumOperationLibrary operationDefinition;
     private List<ElementSelector> classicBits;
 
     public Measurement(

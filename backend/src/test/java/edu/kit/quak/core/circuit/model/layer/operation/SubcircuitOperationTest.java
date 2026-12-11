@@ -39,7 +39,8 @@ class SubcircuitOperationTest {
     @Test
     void constructor_throwsWhenDefinitionCircuitIdIsBlank() {
         ElementSelector target = new ElementSelector("reg-1", 0);
-        assertThrows(InvalidOperationConfigurationException.class, () -> new SubcircuitOperation(false, List.of(target), null, "   "));
+        List<ElementSelector> targets = List.of(target);
+        assertThrows(InvalidOperationConfigurationException.class, () -> new SubcircuitOperation(false, targets, null, "   "));
     }
 
     @Test
@@ -53,7 +54,6 @@ class SubcircuitOperationTest {
         ElementSelector q0 = new ElementSelector(regId, 0);
         ElementSelector q1 = new ElementSelector(regId, 1);
         ElementSelector q2 = new ElementSelector(regId, 2);
-        ElementSelector q3 = new ElementSelector(regId, 3);
 
         // Subcircuit spans q[0] and q[1]
         SubcircuitOperation subCircuitOp1 = new SubcircuitOperation(false, List.of(q0, q1), null, "subcircuit-A");

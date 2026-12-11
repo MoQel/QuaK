@@ -48,9 +48,33 @@ public final class QasmCodeGenerator {
 
     public static String toCode(QuantumCircuit quantumCircuit) {
         StringBuilder codeStringBuilder = new StringBuilder();
+        Map<String, String> subcircuitNames = appendSubcircuitDeclarations(codeStringBuilder, quantumCircuit);
+        appendRegisters(codeStringBuilder, quantumCircuit.getRegisters());
+        codeStringBuilder.append("\n");
 
-        // Subcircuits are declared first, as an empty gate carrying the @composition annotation the
-        // parser reads them back from.
+        // Declarations first: the parser records a `gate` when it reaches it, so a call before its
+        // declaration fails. Without this the emitted code referred to gates it never defined, and a
+        // parse -> toCode -> parse round trip died on "Unsupported gate".
+        List<String> declarations = new ArrayList<>();
+        Map<String, String> gateNames = assignGateNames(collectDefinitions(quantumCircuit), declarations);
+        for (String declaration : declarations) {
+            codeStringBuilder.append(declaration).append("\n");
+        }
+
+        Emission emission = new Emission(selector -> toCode(quantumCircuit, selector), gateNames, subcircuitNames);
+        // A frame's members are written out as one `for`, at the position of its first member; the
+        // rest are skipped when their layer comes round, which is what `written` keeps track of.
+        Frames frames = new Frames(quantumCircuit.getLoopBlocks(), operationsById(quantumCircuit), new HashSet<>());
+        appendLayers(codeStringBuilder, quantumCircuit.getLayers(), emission, frames);
+
+        return codeStringBuilder.toString();
+    }
+
+    /**
+     * Subcircuits are declared first, as an empty gate carrying the @composition annotation the
+     * parser reads them back from. Returns the gate name chosen for each subcircuit key.
+     */
+    private static Map<String, String> appendSubcircuitDeclarations(StringBuilder codeStringBuilder, QuantumCircuit quantumCircuit) {
         Map<String, SubcircuitOperation> subcircuits = new LinkedHashMap<>();
         quantumCircuit
             .getLayers()
@@ -63,16 +87,6 @@ public final class QasmCodeGenerator {
         Map<String, String> subcircuitNames = assignSubcircuitNames(subcircuits);
         for (Map.Entry<String, SubcircuitOperation> entry : subcircuits.entrySet()) {
             SubcircuitOperation op = entry.getValue();
-            List<String> paramNames = new ArrayList<>();
-            if (op.getSubcircuitQubitIndices() != null && !op.getSubcircuitQubitIndices().isEmpty()) {
-                for (int idx : op.getSubcircuitQubitIndices()) {
-                    paramNames.add("q" + idx);
-                }
-            } else {
-                for (int i = 0; i < op.getTargetQubits().size(); i++) {
-                    paramNames.add("q" + i);
-                }
-            }
             String annotationName = resolveAnnotationName(op.getDefinitionName());
             codeStringBuilder
                 .append("@composition \"")
@@ -84,11 +98,27 @@ public final class QasmCodeGenerator {
                 .append("gate ")
                 .append(subcircuitNames.get(entry.getKey()))
                 .append(" ")
-                .append(String.join(", ", paramNames))
+                .append(String.join(", ", subcircuitParameterNames(op)))
                 .append(" {\n}\n\n");
         }
+        return subcircuitNames;
+    }
 
-        List<Register> registers = quantumCircuit.getRegisters();
+    private static List<String> subcircuitParameterNames(SubcircuitOperation op) {
+        List<String> paramNames = new ArrayList<>();
+        if (op.getSubcircuitQubitIndices() != null && !op.getSubcircuitQubitIndices().isEmpty()) {
+            for (int idx : op.getSubcircuitQubitIndices()) {
+                paramNames.add("q" + idx);
+            }
+        } else {
+            for (int i = 0; i < op.getTargetQubits().size(); i++) {
+                paramNames.add("q" + i);
+            }
+        }
+        return paramNames;
+    }
+
+    private static void appendRegisters(StringBuilder codeStringBuilder, List<Register> registers) {
         for (Register register : registers) {
             if (register instanceof QuantumRegister quantumRegister) {
                 codeStringBuilder.append("// Register ").append(quantumRegister.getName()).append("\n");
@@ -110,24 +140,9 @@ public final class QasmCodeGenerator {
                     .append(";\n");
             }
         }
+    }
 
-        codeStringBuilder.append("\n");
-
-        // Declarations first: the parser records a `gate` when it reaches it, so a call before its
-        // declaration fails. Without this the emitted code referred to gates it never defined, and a
-        // parse -> toCode -> parse round trip died on "Unsupported gate".
-        List<String> declarations = new ArrayList<>();
-        Map<String, String> gateNames = assignGateNames(collectDefinitions(quantumCircuit), declarations);
-        for (String declaration : declarations) {
-            codeStringBuilder.append(declaration).append("\n");
-        }
-
-        Emission emission = new Emission(selector -> toCode(quantumCircuit, selector), gateNames, subcircuitNames);
-        // A frame's members are written out as one `for`, at the position of its first member; the
-        // rest are skipped when their layer comes round, which is what `written` keeps track of.
-        Frames frames = new Frames(quantumCircuit.getLoopBlocks(), operationsById(quantumCircuit), new HashSet<>());
-
-        List<Layer> layers = quantumCircuit.getLayers();
+    private static void appendLayers(StringBuilder codeStringBuilder, List<Layer> layers, Emission emission, Frames frames) {
         for (int layerIdx = 0; layerIdx < layers.size(); layerIdx++) {
             String layerCode = toCode(layers.get(layerIdx), emission, frames);
             // A layer holding nothing but members of a frame written earlier contributes no code;
@@ -138,8 +153,6 @@ public final class QasmCodeGenerator {
             codeStringBuilder.append("// Layer ").append(layerIdx + 1).append("\n");
             codeStringBuilder.append(layerCode).append("\n");
         }
-
-        return codeStringBuilder.toString();
     }
 
     /** Repetition frames plus the bookkeeping needed to write each of their members exactly once. */
@@ -213,7 +226,7 @@ public final class QasmCodeGenerator {
     private static String wrapInLoop(String body, int repeatCount, int depth) {
         // Inclusive stop, so [0:n-1] is exactly n passes. The counter is unused — the body is the
         // same every time, which is the very reason this is a frame and not an unrolled sweep.
-        return "%sfor uint %s in [0:%d] {\n%s%s}\n".formatted(indent(depth), loopVariable(depth), repeatCount - 1, body, indent(depth));
+        return indent(depth) + "for uint " + loopVariable(depth) + " in [0:" + (repeatCount - 1) + "] {\n" + body + indent(depth) + "}\n";
     }
 
     private static String loopVariable(int depth) {
@@ -292,7 +305,7 @@ public final class QasmCodeGenerator {
             takenNames.add(name);
             nameByShape.put(shape, name);
             nameByDefinition.put(definition.getId(), name);
-            declarations.add("gate %s %s {\n%s}\n".formatted(name, String.join(", ", definition.getParameterNames()), body));
+            declarations.add("gate " + name + " " + String.join(", ", definition.getParameterNames()) + " {\n" + body + "}\n");
         }
         return nameByDefinition;
     }
@@ -331,7 +344,6 @@ public final class QasmCodeGenerator {
     }
 
     private static String toCode(Layer layer, Emission emission, Frames frames) {
-        //TODO rotation angle aus Elementary holen falls vorhanden
         StringBuilder codeStringBuilder = new StringBuilder();
         // Emit operations in canonical order (topmost involved qubit first) so that
         // generating code and re-parsing it yields a stable circuit layout.
@@ -431,8 +443,13 @@ public final class QasmCodeGenerator {
         if (source == null) {
             return subcircuitGateName(definitionCircuitId);
         }
-        String sanitized = source.replaceAll("[^a-zA-Z0-9_]", "_").replaceAll("_+", "_").toLowerCase(Locale.ROOT);
-        sanitized = sanitized.replaceAll("^_+|_+$", "");
+        String sanitized = source.replaceAll("\\W", "_").replaceAll("_+", "_").toLowerCase(Locale.ROOT);
+        if (sanitized.startsWith("_")) {
+            sanitized = sanitized.substring(1);
+        }
+        if (sanitized.endsWith("_")) {
+            sanitized = sanitized.substring(0, sanitized.length() - 1);
+        }
         // A leading digit is not an identifier, and an empty name is none either.
         if (sanitized.isEmpty() || Character.isDigit(sanitized.charAt(0))) {
             sanitized = "sub_" + sanitized;
@@ -464,7 +481,7 @@ public final class QasmCodeGenerator {
         if (definitionCircuitId == null || definitionCircuitId.isBlank()) {
             return "comp_gate";
         }
-        String sanitized = definitionCircuitId.replaceAll("[^a-zA-Z0-9_]", "_");
+        String sanitized = definitionCircuitId.replaceAll("\\W", "_");
         return sanitized.startsWith("comp_") ? sanitized : "comp_" + sanitized;
     }
 

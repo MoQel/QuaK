@@ -13,8 +13,6 @@ import org.springframework.core.annotation.Order;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
-import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -69,10 +67,8 @@ public class DevSecurityConfig {
         GuestServicePort guestService,
         GuestSessionAuthenticator guestSessionAuthenticator
     ) throws Exception {
-        http
+        CsrfConfigurations.cookieCsrf(http)
             .cors(cors -> cors.configurationSource(devCorsConfigurationSource()))
-            // Disable CSRF for easier API testing in development
-            .csrf(AbstractHttpConfigurer::disable)
             .addFilterAfter(new GuestActivityFilter(guestService), AnonymousAuthenticationFilter.class)
             .authorizeHttpRequests(auth ->
                 auth
@@ -95,8 +91,6 @@ public class DevSecurityConfig {
                         "/api-docs/**",
                         "/api-docs.yaml",
                         "/v3/api-docs/**",
-                        // H2 Console for development
-                        "/h2-console/**",
                         // Auth status and guest sign-in endpoints
                         "/api/auth/user",
                         "/api/auth/guest"
@@ -112,9 +106,7 @@ public class DevSecurityConfig {
                     .userInfoEndpoint(userInfo -> userInfo.userService(oAuth2UserEnrichmentService))
                     .successHandler(new OAuth2LoginSuccessHandler(signInService, guestSessionAuthenticator, frontendUrl))
             )
-            .logout(LogoutConfigurations.apiLogout(guestService))
-            // Allow frames for H2 console
-            .headers(headers -> headers.frameOptions(HeadersConfigurer.FrameOptionsConfig::sameOrigin));
+            .logout(LogoutConfigurations.apiLogout(guestService));
 
         return http.build();
     }

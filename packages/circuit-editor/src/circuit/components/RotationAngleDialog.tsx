@@ -53,7 +53,7 @@ function AngleForm({ target, onSubmit, onClose }: Readonly<RotationAngleDialogPr
     const parsed = parseRotationAngle(text);
     const isValid = parsed !== null;
 
-    const handleSubmit = (event: React.FormEvent) => {
+    const handleSubmit = (event: React.SubmitEvent) => {
         event.preventDefault();
         if (parsed === null) return;
         onSubmit(target.operationId, parsed);

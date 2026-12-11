@@ -48,9 +48,12 @@ class LoopBlockTest {
 
     @Test
     void aFrameNeedsAtLeastTwoPassesAndOneMember() {
-        assertThrows(InvalidOperationConfigurationException.class, () -> new LoopBlock(1, List.of("op")));
-        assertThrows(InvalidOperationConfigurationException.class, () -> new LoopBlock(3, List.of()));
-        assertThrows(InvalidOperationConfigurationException.class, () -> new LoopBlock(3, List.of("op", "op")));
+        List<String> oneMember = List.of("op");
+        List<String> noMembers = List.of();
+        List<String> repeatedMember = List.of("op", "op");
+        assertThrows(InvalidOperationConfigurationException.class, () -> new LoopBlock(1, oneMember));
+        assertThrows(InvalidOperationConfigurationException.class, () -> new LoopBlock(3, noMembers));
+        assertThrows(InvalidOperationConfigurationException.class, () -> new LoopBlock(3, repeatedMember));
     }
 
     /**
@@ -62,9 +65,8 @@ class LoopBlockTest {
         QuantumCircuit circuit = circuitWithGates(2);
         List<String> ids = operationIds(circuit);
 
-        assertThrows(InvalidOperationConfigurationException.class, () ->
-            circuit.addLoopBlock(new LoopBlock(2, List.of(ids.getFirst(), "ghost")))
-        );
+        LoopBlock ghostFrame = new LoopBlock(2, List.of(ids.getFirst(), "ghost"));
+        assertThrows(InvalidOperationConfigurationException.class, () -> circuit.addLoopBlock(ghostFrame));
     }
 
     @Test

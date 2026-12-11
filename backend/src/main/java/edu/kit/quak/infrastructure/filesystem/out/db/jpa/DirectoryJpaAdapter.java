@@ -47,7 +47,7 @@ public class DirectoryJpaAdapter implements DirectoryRepositoryPort {
         // mapping
         // else we would lose the bidirectional behavior in the db
         if (container.getParentId() != null) {
-            JpaFileElementContainer<?> parent = parentRepository
+            JpaFileElementContainer parent = parentRepository
                 .findById(container.getParentId())
                 .orElseThrow(() -> {
                     log.error("Data inconsistency: Parent not found in DB during directory save. parentId={}", container.getParentId());
