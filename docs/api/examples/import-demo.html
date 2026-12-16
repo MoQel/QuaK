@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>QuaK Import Demo</title>
+        <style>
+            :root {
+                color-scheme: light dark;
+                font-family: system-ui, sans-serif;
+            }
+            body {
+                max-width: 48rem;
+                margin: 2rem auto;
+                padding: 0 1rem;
+            }
+            label {
+                display: block;
+                margin-top: 1rem;
+                font-weight: 600;
+            }
+            input,
+            textarea {
+                width: 100%;
+                box-sizing: border-box;
+                font: inherit;
+            }
+            textarea {
+                min-height: 12rem;
+                font-family: ui-monospace, monospace;
+            }
+            button {
+                margin-top: 1rem;
+                padding: 0.5rem 1rem;
+                font: inherit;
+            }
+            pre {
+                white-space: pre-wrap;
+                padding: 0.75rem;
+                border: 1px solid currentColor;
+                border-radius: 0.25rem;
+            }
+        </style>
+    </head>
+    <body>
+        <h1>Open in QuaK</h1>
+        <p>
+            Simulates an external application that hands OpenQASM code to QuaK. Serve this file from any origin, for
+            example with <code>python3 -m http.server 9000</code>, so the request is cross-origin.
+        </p>
+
+        <label for="api">QuaK backend</label>
+        <input id="api" value="http://localhost:8080" />
+
+        <label for="name">Project name</label>
+        <input id="name" value="Bell state" />
+
+        <label for="code">OpenQASM</label>
+        <textarea id="code">
+OPENQASM 3.0;
+include "stdgates.inc";
+qubit[2] q;
+bit[2] c;
+h q[0];
+cx q[0], q[1];
+c = measure q;
+</textarea
+        >
+
+        <button id="open" type="button">Open in QuaK</button>
+
+        <h2>Response</h2>
+        <pre id="result">Nothing sent yet.</pre>
+
+        <script>
+            const result = document.getElementById('result');
+
+            document.getElementById('open').addEventListener('click', async () => {
+                const api = document.getElementById('api').value.replace(/\/$/, '');
+                const tab = window.open('about:blank', '_blank');
+                try {
+                    const response = await fetch(api + '/api/v1/imports', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            code: document.getElementById('code').value,
+                            name: document.getElementById('name').value,
+                            source: {
+                                name: 'Import demo',
+                                url: location.href.startsWith('http') ? location.href : undefined,
+                            },
+                        }),
+                    });
+                    const body = await response.json();
+                    result.textContent = response.status + '\n' + JSON.stringify(body, null, 2);
+                    if (!response.ok) {
+                        tab?.close();
+                        return;
+                    }
+                    if (tab) {
+                        tab.location = body.openUrl;
+                    }
+                } catch (error) {
+                    tab?.close();
+                    result.textContent = String(error);
+                }
+            });
+        </script>
+    </body>
+</html>
