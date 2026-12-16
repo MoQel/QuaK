@@ -49,4 +49,13 @@ class ProjectNamingTest {
         assertEquals("Demo (2)", demoTwo.getName());
         assertEquals("Other", other.getName());
     }
+
+    @Test
+    @DisplayName("a free name is kept and a taken one gets the next free number")
+    void nextFreeNameNumbersTakenNames() {
+        List<Project> owned = List.of(new Project("Demo", owner), new Project("demo (2)", owner));
+
+        assertEquals("Other", ProjectNaming.nextFreeName("Other", owned));
+        assertEquals("Demo (3)", ProjectNaming.nextFreeName("Demo", owned));
+    }
 }
