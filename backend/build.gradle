@@ -15,7 +15,7 @@ version = '0.0.1-SNAPSHOT'
 
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(21)
+        languageVersion = JavaLanguageVersion.of(file('../.java-version').text.trim().toInteger())
     }
 }
 
@@ -196,6 +196,14 @@ tasks.named("bootRun") {
 	// Allow passing custom JVM arguments via -PjvmArgs="..."
 	if (project.hasProperty('jvmArgs')) {
 		jvmArgs(project.property('jvmArgs').toString().split('\\s+'))
+	}
+
+	// Local development defaults: no login, frontend on the Vite dev server
+	if (!System.getProperty('spring.profiles.active') && !environment.containsKey('SPRING_PROFILES_ACTIVE')) {
+		systemProperty 'spring.profiles.active', 'local'
+	}
+	if (!environment.containsKey('FRONTEND_URL')) {
+		environment 'FRONTEND_URL', 'http://localhost:5173'
 	}
 }
 

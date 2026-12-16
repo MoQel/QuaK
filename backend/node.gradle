@@ -1,6 +1,6 @@
 // Keep frontend builds reproducible and independent from system Node.js installations.
 node {
-    version = '22.23.2'
+    version = file('../.nvmrc').text.trim()
     download = true
 }
 
