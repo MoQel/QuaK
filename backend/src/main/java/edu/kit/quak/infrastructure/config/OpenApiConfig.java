@@ -5,11 +5,14 @@ import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Contact;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.info.License;
+import io.swagger.v3.oas.models.responses.ApiResponses;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.servers.Server;
 import io.swagger.v3.oas.models.tags.Tag;
 import java.util.List;
+import java.util.TreeMap;
+import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -29,6 +32,28 @@ public class OpenApiConfig {
 
     @Value("${server.port:8080}")
     private String serverPort;
+
+    /**
+     * Drops the 401 and 403 responses that the global exception handler adds to every operation, and
+     * sorts the others by status, because springdoc returns repeated annotations in random order.
+     */
+    @Bean
+    public OpenApiCustomizer publicApiResponses() {
+        return openApi ->
+            openApi
+                .getPaths()
+                .entrySet()
+                .stream()
+                .filter(path -> path.getKey().startsWith(PublicApiPaths.IMPORTS))
+                .flatMap(path -> path.getValue().readOperations().stream())
+                .forEach(operation -> {
+                    ApiResponses sorted = new ApiResponses();
+                    new TreeMap<>(operation.getResponses()).forEach(sorted::addApiResponse);
+                    sorted.remove("401");
+                    sorted.remove("403");
+                    operation.setResponses(sorted);
+                });
+    }
 
     @Bean
     public OpenAPI quakOpenAPI() {
@@ -76,7 +101,8 @@ public class OpenApiConfig {
                     new Tag().name("Files").description("File management operations"),
                     new Tag().name("Operation Definitions").description("Definitions of quantum operations"),
                     new Tag().name("Circuit").description("Controls operations on a quantum circuit"),
-                    new Tag().name("Editor State").description("Editor state of a project")
+                    new Tag().name("Editor State").description("Editor state of a project"),
+                    new Tag().name("Import").description(PublicApiPaths.IMPORT_TAG_DESCRIPTION)
                 )
             );
     }

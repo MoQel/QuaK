@@ -10,8 +10,11 @@ final class CorsConfigurations {
 
     private CorsConfigurations() {}
 
-    /** Allows credentialed requests with any header and the REST methods from the given origins on all paths. */
-    static CorsConfigurationSource allowingOrigins(String... origins) {
+    /**
+     * Allows credentialed requests with any header and the REST methods from the given origins on all paths.
+     * The public import API is open to its own origins instead, without credentials.
+     */
+    static CorsConfigurationSource allowingOrigins(List<String> importOrigins, String... origins) {
         CorsConfiguration configuration = new CorsConfiguration();
         configuration.setAllowedOrigins(List.of(origins));
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
@@ -19,6 +22,7 @@ final class CorsConfigurations {
         configuration.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        PublicApiPaths.registerImportCors(source, importOrigins);
         source.registerCorsConfiguration("/**", configuration);
         return source;
     }

@@ -20,7 +20,8 @@ final class CsrfConfigurations {
 
     /**
      * Double-submit cookie: the frontend reads the {@code XSRF-TOKEN} cookie and sends it back as
-     * the {@code X-XSRF-TOKEN} header on every request.
+     * the {@code X-XSRF-TOKEN} header on every request. The public import API is exempt, because it
+     * uses no session.
      */
     static HttpSecurity cookieCsrf(HttpSecurity http) throws Exception {
         return http
@@ -28,6 +29,7 @@ final class CsrfConfigurations {
                 csrf
                     .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
                     .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
+                    .ignoringRequestMatchers(PublicApiPaths.IMPORT_PATTERNS)
             )
             .addFilterAfter(new CsrfCookieFilter(), BasicAuthenticationFilter.class);
     }
