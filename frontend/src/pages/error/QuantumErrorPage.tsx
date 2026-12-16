@@ -23,6 +23,9 @@ const ERRORS = {
     },
 };
 
+const GATE_CLASS =
+    'cursor-pointer border border-landing-ink px-4 py-2 hover:bg-landing-ink hover:text-landing-canvas focus-visible:bg-landing-ink focus-visible:text-landing-canvas';
+
 interface QuantumErrorPageProps {
     kind: keyof typeof ERRORS;
     /** Message of the underlying error, shown below the description. */
@@ -34,31 +37,39 @@ function Circuit({ code }: Readonly<{ code: string }>) {
     const ket = `|${code}⟩`;
 
     return (
-        <svg viewBox="0 0 530 80" className="quantum-error-circuit mt-10 w-full" aria-hidden="true">
+        <svg
+            viewBox="0 0 530 80"
+            className="quantum-error-circuit mt-10 w-full overflow-visible fill-landing-ink font-report-mono text-[24px]"
+            aria-hidden="true"
+        >
             <text x="-6" y="48">
-                |ψ⟩
+                |0⟩
             </text>
-            <path className="quantum-error-wire" d="M50 40 H358 M78 50 L90 30" />
-            <text className="quantum-error-small" x="84" y="24" textAnchor="middle">
+            <path className="fill-none stroke-landing-wire stroke-[1.5]" d="M50 40 H358 M78 50 L90 30" />
+            <text className="text-[14px]" x="84" y="24" textAnchor="middle">
                 9
             </text>
-            <circle className="quantum-error-photon" cx="56" cy="40" r="5" />
-            <rect x="116" y="16" width="48" height="48" />
+            <circle className="quantum-error-photon fill-landing-accent" cx="56" cy="40" r="5" />
+            <rect className="fill-landing-canvas stroke-landing-ink" x="116" y="16" width="48" height="48" />
             <text x="140" y="48" textAnchor="middle">
                 H
-                <tspan className="quantum-error-small" dy="-10">
+                <tspan className="text-[14px]" dy="-10">
                     ⊗9
                 </tspan>
             </text>
-            <rect x="230" y="16" width="48" height="48" />
-            <path d="M238 52 A16 16 0 0 1 270 52" />
-            <path className="quantum-error-needle" d="M254 52 V28" />
-            <text className="quantum-error-code quantum-error-ghost" x="364" y="62">
-                {ket}
-            </text>
-            <text className="quantum-error-code" x="364" y="62">
-                {ket}
-            </text>
+            <rect className="fill-landing-canvas stroke-landing-ink" x="230" y="16" width="48" height="48" />
+            <g className="fill-none stroke-landing-ink stroke-[1.5]">
+                <path d="M238 52 A16 16 0 0 1 270 52" />
+                <path className="quantum-error-needle" d="M254 52 V28" />
+            </g>
+            <g className="text-[64px] tracking-[-0.06em]">
+                <text className="quantum-error-ghost fill-landing-accent opacity-0" x="364" y="62">
+                    {ket}
+                </text>
+                <text className="quantum-error-code" x="364" y="62">
+                    {ket}
+                </text>
+            </g>
         </svg>
     );
 }
@@ -67,7 +78,7 @@ export const QuantumErrorPage: React.FC<QuantumErrorPageProps> = ({ kind, detail
     const { code, title, description } = ERRORS[kind];
 
     return (
-        <main className="quantum-error grid min-h-screen place-items-center bg-landing-canvas px-6 py-16 text-left text-lg text-landing-ink">
+        <main className="grid min-h-screen place-items-center bg-landing-canvas px-6 py-16 text-left font-report text-lg text-landing-ink">
             <div className="w-full max-w-xl">
                 <p className="text-[1.375rem] leading-tight text-landing-ink-muted">QuaK measurement report</p>
                 <p className="sr-only">Error {code}</p>
@@ -75,22 +86,16 @@ export const QuantumErrorPage: React.FC<QuantumErrorPageProps> = ({ kind, detail
                 <h1 className="mt-10 text-[1.75rem] leading-tight">{title}</h1>
                 <p className="mt-4 text-pretty text-landing-ink-secondary">{description}</p>
                 {details && (
-                    <p className="quantum-error-mono mt-4 text-base break-words text-landing-ink-secondary">
-                        {details}
-                    </p>
+                    <p className="mt-4 font-report-mono text-base break-words text-landing-ink-secondary">{details}</p>
                 )}
 
-                <div className="quantum-error-mono mt-10 flex gap-4 text-base">
+                <div className="mt-10 flex gap-4 font-report-mono text-base">
                     {kind !== 'not-found' && (
-                        <button
-                            type="button"
-                            onClick={() => globalThis.location.reload()}
-                            className="quantum-error-gate"
-                        >
+                        <button type="button" onClick={() => globalThis.location.reload()} className={GATE_CLASS}>
                             Re-run
                         </button>
                     )}
-                    <a href="/" className="quantum-error-gate">
+                    <a href="/" className={GATE_CLASS}>
                         Reset to |0⟩
                     </a>
                 </div>
