@@ -6,6 +6,7 @@ import Home from './pages/Home.tsx';
 import Profile from './pages/Profile';
 import Settings from './pages/Settings';
 import { QuantumErrorPage, RouteErrorPage } from './pages/error/QuantumErrorPage';
+import ImportPage from './pages/import/ImportPage';
 import Layout from './components/Layout';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
@@ -33,6 +34,15 @@ const routes: RouteObject[] = [
         element: (
             <AuthProvider>
                 <LogIn />
+            </AuthProvider>
+        ),
+    },
+    {
+        path: '/import/:importId',
+        errorElement: <RouteErrorPage />,
+        element: (
+            <AuthProvider>
+                <ImportPage />
             </AuthProvider>
         ),
     },

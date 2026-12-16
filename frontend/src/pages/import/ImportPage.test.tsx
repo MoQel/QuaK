@@ -1,0 +1,152 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { api, ProblemDetailError } from '@/api/api.ts';
+import type { ImportResponse } from '@/api/dto/imports.ts';
+import { ImportPage } from './ImportPage';
+import { openFileOnNextVisit } from './openFileOnNextVisit';
+
+const auth = vi.hoisted(() => ({
+    user: null as { userId: string } | null,
+    isAuthenticated: false,
+    isLoading: false,
+    login: vi.fn(),
+}));
+
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => auth }));
+vi.mock('./openFileOnNextVisit', () => ({ openFileOnNextVisit: vi.fn(() => Promise.resolve()) }));
+vi.mock('@/api/api.ts', async (importOriginal) => {
+    const original = await importOriginal<typeof import('@/api/api.ts')>();
+    return { ...original, api: { get: vi.fn(), post: vi.fn() } };
+});
+
+const pendingImport: ImportResponse = {
+    id: 'imp1',
+    openUrl: 'http://localhost:5173/import/imp1',
+    expiresAt: '2026-11-18T15:30:00Z',
+    name: 'Bell state',
+    fileName: 'bell.qasm',
+    source: { name: 'ProvideQ', url: 'https://provideq.example.org/42' },
+};
+
+const projects = [
+    { id: 'p-own', name: 'Mine', owner: { userId: 'u1' } },
+    { id: 'p-shared', name: 'Shared with me', owner: { userId: 'someone-else' } },
+];
+
+function mockGet(importResult: ImportResponse | Error) {
+    vi.mocked(api.get).mockImplementation((endpoint: string) => {
+        if (endpoint.startsWith('/api/v1/imports/')) {
+            return importResult instanceof Error ? Promise.reject(importResult) : Promise.resolve(importResult);
+        }
+        if (endpoint === '/api/project/') return Promise.resolve(projects);
+        return Promise.reject(new Error(`unexpected ${endpoint}`));
+    });
+}
+
+function visit() {
+    render(
+        <MemoryRouter initialEntries={['/import/imp1']}>
+            <Routes>
+                <Route path="/import/:importId" element={<ImportPage />} />
+                <Route path="/project/:projectId" element={<div>Project editor</div>} />
+            </Routes>
+        </MemoryRouter>,
+    );
+}
+
+function signIn() {
+    auth.user = { userId: 'u1' };
+    auth.isAuthenticated = true;
+}
+
+beforeEach(() => {
+    vi.clearAllMocks();
+    auth.user = null;
+    auth.isAuthenticated = false;
+    auth.isLoading = false;
+});
+
+describe('ImportPage', () => {
+    it('explains an expired import', async () => {
+        mockGet(new ProblemDetailError({ status: 410, detail: 'The import has expired.' }));
+        visit();
+
+        expect(await screen.findByRole('heading', { name: 'Import unavailable' })).toBeInTheDocument();
+        expect(screen.getByRole('alert')).toHaveTextContent('The import has expired.');
+    });
+
+    it('explains an unknown import', async () => {
+        mockGet(new ProblemDetailError({ status: 404 }));
+        visit();
+
+        expect(await screen.findByRole('alert')).toHaveTextContent('This import does not exist.');
+    });
+
+    it('asks signed-out visitors to sign in', async () => {
+        mockGet(pendingImport);
+        visit();
+
+        expect(await screen.findByText('bell.qasm')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'ProvideQ' })).toHaveAttribute(
+            'href',
+            'https://provideq.example.org/42',
+        );
+        expect(screen.getByRole('button', { name: 'Continue with Google' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Import' })).not.toBeInTheDocument();
+    });
+
+    it('imports into a new project and opens it', async () => {
+        signIn();
+        mockGet(pendingImport);
+        vi.mocked(api.post).mockResolvedValue({ projectId: 'p-new', fileId: 'f-new', fileName: 'bell.qasm' });
+        visit();
+
+        const name = await screen.findByRole('textbox', { name: 'Project name' });
+        expect(name).toHaveValue('Bell state');
+        fireEvent.change(name, { target: { value: 'My Bell' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Import' }));
+
+        expect(await screen.findByText('Project editor')).toBeInTheDocument();
+        expect(api.post).toHaveBeenCalledWith('/api/imports/imp1/claim', {
+            target: 'NEW_PROJECT',
+            projectName: 'My Bell',
+        });
+        expect(openFileOnNextVisit).toHaveBeenCalledWith('p-new', 'f-new', 'bell.qasm');
+    });
+
+    it('offers only owned projects as existing target', async () => {
+        signIn();
+        mockGet(pendingImport);
+        vi.mocked(api.post).mockResolvedValue({ projectId: 'p-own', fileId: 'f-new', fileName: 'bell.qasm' });
+        visit();
+
+        const select = await screen.findByRole('combobox', { name: 'Project' });
+        await waitFor(() => expect(select).toHaveValue('p-own'));
+        expect(screen.queryByRole('option', { name: 'Shared with me' })).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('radio', { name: /Add to existing project/ }));
+        fireEvent.click(screen.getByRole('button', { name: 'Import' }));
+
+        await waitFor(() =>
+            expect(api.post).toHaveBeenCalledWith('/api/imports/imp1/claim', {
+                target: 'EXISTING_PROJECT',
+                projectId: 'p-own',
+            }),
+        );
+    });
+
+    it('shows why a claim failed and stays on the page', async () => {
+        signIn();
+        mockGet(pendingImport);
+        vi.mocked(api.post).mockRejectedValue(
+            new ProblemDetailError({ status: 410, detail: 'The import was already opened.' }),
+        );
+        visit();
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Import' }));
+
+        expect(await screen.findByRole('alert')).toHaveTextContent('The import was already opened.');
+        expect(screen.queryByText('Project editor')).not.toBeInTheDocument();
+    });
+});

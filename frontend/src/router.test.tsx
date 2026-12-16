@@ -17,6 +17,7 @@ vi.mock('./App', () => ({ default: () => <div>Project editor</div> }));
 vi.mock('./pages/Home.tsx', () => ({ default: () => <div>My projects</div> }));
 vi.mock('./pages/Profile', () => ({ default: () => <div>My profile</div> }));
 vi.mock('./pages/Settings', () => ({ default: () => <div>My settings</div> }));
+vi.mock('./pages/import/ImportPage', () => ({ default: () => <div>Import page</div> }));
 vi.mock('./components/Layout', async () => {
     const { Outlet } = await import('react-router-dom');
     return {
@@ -118,6 +119,12 @@ describe('landing page with original application URLs', () => {
         visit('/login');
         expect(await screen.findByText('My projects')).toBeInTheDocument();
         expect(screen.getByTestId('current-path')).toHaveTextContent(/^\/$/);
+    });
+
+    it('opens an import link for signed-out visitors without redirecting', () => {
+        visit('/import/imp1');
+        expect(screen.getByText('Import page')).toBeInTheDocument();
+        expect(screen.getByTestId('current-path')).toHaveTextContent(/^\/import\/imp1$/);
     });
 
     it('does not show login providers while authentication is loading', () => {
