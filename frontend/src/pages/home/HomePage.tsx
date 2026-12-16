@@ -66,7 +66,7 @@ export function HomePage() {
     };
 
     useEffect(() => {
-        fetchProjects();
+        void fetchProjects();
     }, []);
 
     useEffect(() => {
@@ -124,7 +124,7 @@ export function HomePage() {
     }, [ownProjects, pinnedProjectIds, sortMode]);
 
     const handleProjectCreated = (project: ProjectDetailsResponse) => {
-        navigate(`/project/${project.id}`);
+        void navigate(`/project/${project.id}`);
     };
 
     const renderOwnProjectsContent = () => {

@@ -38,7 +38,7 @@ class GuestLogoutIntegrationTest {
 
     @Test
     void loggingOutDeletesTheGuestWithItsProjects() throws Exception {
-        MvcResult signIn = mockMvc.perform(post("/api/auth/guest")).andExpect(status().isOk()).andReturn();
+        MvcResult signIn = mockMvc.perform(post("/api/auth/guest").with(csrf())).andExpect(status().isOk()).andReturn();
         MockHttpSession session = (MockHttpSession) signIn.getRequest().getSession(false);
         UUID guestId = UUID.fromString(objectMapper.readTree(signIn.getResponse().getContentAsString()).path("userId").asText());
         String projectId = createProject(session);
@@ -47,6 +47,11 @@ class GuestLogoutIntegrationTest {
 
         assertTrue(userRepository.findById(guestId).isEmpty());
         assertTrue(projectRepository.findById(projectId).isEmpty());
+    }
+
+    @Test
+    void guestSignInWithoutCsrfTokenIsRejected() throws Exception {
+        mockMvc.perform(post("/api/auth/guest")).andExpect(status().isForbidden());
     }
 
     private String createProject(MockHttpSession session) throws Exception {

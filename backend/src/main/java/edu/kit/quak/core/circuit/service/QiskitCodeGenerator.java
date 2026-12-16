@@ -41,7 +41,6 @@ public final class QiskitCodeGenerator {
                     .append("')\n");
                 registerNames.add(regName);
             }
-            // TODO classical register?
         }
 
         codeStringBuilder.append("\n");
@@ -129,26 +128,26 @@ public final class QiskitCodeGenerator {
     private static String getOperatorMethodName(QuantumOperation quantumOperation) {
         // operationDefinition sitzt seit der Composite-Einfuehrung pro Subklasse: nur Operationen mit
         // Library-Definition haben eine. Ein Subcircuit hat keine und wird hier nicht abgebildet.
-        QuantumOperationLibrary operationDefinition;
-        if (quantumOperation instanceof ElementaryQuantumGate elementaryQuantumGate) {
-            operationDefinition = elementaryQuantumGate.getOperationDefinition();
-        } else if (quantumOperation instanceof Measurement measurement) {
-            operationDefinition = measurement.getOperationDefinition();
-        } else {
+        QuantumOperationLibrary operationDefinition = switch (quantumOperation) {
+            case ElementaryQuantumGate elementaryQuantumGate -> elementaryQuantumGate.getOperationDefinition();
+            case Measurement measurement -> measurement.getOperationDefinition();
+            default -> null;
+        };
+        if (operationDefinition == null) {
             return "";
         }
         String operatorCode = toCode(operationDefinition);
 
         // Qiskit-spezifisches Invers-Handling
         if (quantumOperation.isInverseForm()) {
-            switch (operatorCode) {
-                case "s":
-                    return "sdg";
-                case "t":
-                    return "tdg";
-                // R-Rotations werden durch negativen Winkel invertiert, siehe toCode()
-                // H, X, Y, Z, CX, CZ, CCX, SWAP sind selbstinvers, also keine Änderung
+            if ("s".equals(operatorCode)) {
+                return "sdg";
             }
+            if ("t".equals(operatorCode)) {
+                return "tdg";
+            }
+            // R-Rotations werden durch negativen Winkel invertiert, siehe toCode()
+            // H, X, Y, Z, CX, CZ, CCX, SWAP sind selbstinvers, also keine Änderung
         }
 
         return operatorCode;

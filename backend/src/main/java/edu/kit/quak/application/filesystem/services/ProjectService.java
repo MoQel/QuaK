@@ -105,8 +105,6 @@ public class ProjectService implements ProjectServicePort {
         return project;
     }
 
-    // TODO - Maybe seperate this into multiple methods (one for owned projects, one
-    // for viewer projects).
     @Override
     public List<Project> listProjects(User user) {
         log.debug("Listing projects for user '{}'", user.getId());

@@ -1,7 +1,9 @@
 package edu.kit.quak.infrastructure.config;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -18,6 +20,8 @@ import org.springframework.web.client.RestTemplate;
 @Service
 public class OAuth2UserEnrichmentService implements OAuth2UserService<OAuth2UserRequest, OAuth2User> {
 
+    private static final String EMAIL_ATTRIBUTE = "email";
+
     private final DefaultOAuth2UserService delegate = new DefaultOAuth2UserService();
     private final RestTemplate restTemplate = new RestTemplate();
 
@@ -32,16 +36,12 @@ public class OAuth2UserEnrichmentService implements OAuth2UserService<OAuth2User
         }
 
         // FUTURE: If other providers hide the email too, handle them here.
-        // if ("gitlab".equalsIgnoreCase(registrationId)) {
-        // return enrichGitlabUser(userRequest, oAuth2User);
-        // }
 
         return oAuth2User;
     }
 
-    @SuppressWarnings({ "unchecked", "rawtypes" })
     private OAuth2User enrichGithubUser(OAuth2UserRequest userRequest, OAuth2User oAuth2User) {
-        String email = oAuth2User.getAttribute("email");
+        String email = oAuth2User.getAttribute(EMAIL_ATTRIBUTE);
         if (email != null) {
             return oAuth2User; // Email is already public
         }
@@ -51,15 +51,19 @@ public class OAuth2UserEnrichmentService implements OAuth2UserService<OAuth2User
         headers.setBearerAuth(userRequest.getAccessToken().getTokenValue());
         HttpEntity<String> entity = new HttpEntity<>("parameters", headers);
 
-        ResponseEntity<Map[]> response = restTemplate.exchange("https://api.github.com/user/emails", HttpMethod.GET, entity, Map[].class);
+        ResponseEntity<List<Map<String, Object>>> response = restTemplate.exchange(
+            "https://api.github.com/user/emails",
+            HttpMethod.GET,
+            entity,
+            new ParameterizedTypeReference<>() {}
+        );
 
-        Map[] emails = response.getBody();
+        List<Map<String, Object>> emails = response.getBody();
         if (emails != null) {
-            for (Map emailObjRaw : emails) {
-                Map<String, Object> emailObj = (Map<String, Object>) emailObjRaw;
+            for (Map<String, Object> emailObj : emails) {
                 if (Boolean.TRUE.equals(emailObj.get("primary")) && Boolean.TRUE.equals(emailObj.get("verified"))) {
                     Map<String, Object> attributes = new HashMap<>(oAuth2User.getAttributes());
-                    attributes.put("email", emailObj.get("email"));
+                    attributes.put(EMAIL_ATTRIBUTE, emailObj.get(EMAIL_ATTRIBUTE));
 
                     String userNameAttributeName = userRequest
                         .getClientRegistration()

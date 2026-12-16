@@ -12,7 +12,7 @@ import lombok.Setter;
 @Table(name = "file_element")
 @Getter
 @Setter
-public abstract class JpaFileElement<SELF extends JpaFileElement<?>> {
+public abstract class JpaFileElement {
 
     @Id
     @Column(name = "Id")
@@ -29,9 +29,9 @@ public abstract class JpaFileElement<SELF extends JpaFileElement<?>> {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn
-    private JpaFileElementContainer<?> parent;
+    private JpaFileElementContainer parent;
 
-    public JpaFileElement(String name, JpaFileElementContainer<?> parent) {
+    protected JpaFileElement(String name, JpaFileElementContainer parent) {
         this.name = name;
         this.parent = parent;
     }
@@ -39,14 +39,14 @@ public abstract class JpaFileElement<SELF extends JpaFileElement<?>> {
     protected JpaFileElement() {}
 
     @Override
-    public final boolean equals(Object o) {
+    public boolean equals(Object o) {
         if (this == o) return true;
-        if (!(o instanceof JpaFileElement<?> that)) return false;
+        if (!(o instanceof JpaFileElement that)) return false;
         return getId() != null && getId().equals(that.getId());
     }
 
     @Override
-    public final int hashCode() {
+    public int hashCode() {
         return getId() != null ? getId().hashCode() : 0;
     }
 }

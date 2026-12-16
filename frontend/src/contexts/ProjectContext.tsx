@@ -61,7 +61,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }, [projectId]);
 
     useEffect(() => {
-        refreshProject();
+        void refreshProject();
     }, [refreshProject]);
 
     const contextValue = useMemo(

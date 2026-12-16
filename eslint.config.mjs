@@ -1,3 +1,4 @@
+import { defineConfig } from 'eslint/config';
 import js from '@eslint/js';
 import globals from 'globals';
 import reactHooks from 'eslint-plugin-react-hooks';
@@ -9,7 +10,7 @@ import eslintConfigPrettier from 'eslint-config-prettier';
 // UI primitives are React in a browser, circuit-core and qasm-transform have neither React nor DOM, the extension host
 // is Node, and the extension webview is React in a browser again.
 
-export default tseslint.config(
+export default defineConfig(
     // ANTLR output: regenerating overwrites any fix.
     {
         ignores: [

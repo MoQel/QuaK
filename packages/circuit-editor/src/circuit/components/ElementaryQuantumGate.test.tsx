@@ -132,4 +132,26 @@ describe('ElementaryQuantumGate', () => {
 
         expect(screen.queryByText('Change angle…')).toBeNull();
     });
+
+    it('can be reached and deleted from the keyboard', () => {
+        const onDelete = vi.fn();
+        render(
+            <ElementaryQuantumGate
+                operation={hGate()}
+                registers={registers}
+                flatQubits={flatQubits}
+                layerIdx={0}
+                onDragStart={vi.fn()}
+                onDragEnd={vi.fn()}
+                onDelete={onDelete}
+            />,
+        );
+
+        const gate = screen.getByRole('button', { name: 'H' });
+        expect(gate.tabIndex).toBe(0);
+
+        fireEvent.keyDown(gate, { key: 'Enter' });
+
+        expect(onDelete).toHaveBeenCalledTimes(1);
+    });
 });

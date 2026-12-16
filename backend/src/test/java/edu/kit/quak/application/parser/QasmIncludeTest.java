@@ -165,7 +165,8 @@ class QasmIncludeTest {
             qubit[1] q;
             """;
 
-        QasmParseException ex = assertThrows(QasmParseException.class, () -> service.parse(main, "f-main.qasm", new FakeFiles()));
+        FakeFiles files = new FakeFiles();
+        QasmParseException ex = assertThrows(QasmParseException.class, () -> service.parse(main, "f-main.qasm", files));
 
         assertTrue(ex.getMessage().contains("missing.qasm"), ex.getMessage());
     }
@@ -195,9 +196,8 @@ class QasmIncludeTest {
             include "a.qasm";
             """;
 
-        QasmParseException ex = assertThrows(QasmParseException.class, () ->
-            service.parse(a, "f-a.qasm", new FakeFiles().add("a.qasm", a).add("b.qasm", b))
-        );
+        FakeFiles files = new FakeFiles().add("a.qasm", a).add("b.qasm", b);
+        QasmParseException ex = assertThrows(QasmParseException.class, () -> service.parse(a, "f-a.qasm", files));
 
         assertTrue(ex.getMessage().contains("Circular include"), ex.getMessage());
     }
@@ -209,9 +209,8 @@ class QasmIncludeTest {
             include "a.qasm";
             """;
 
-        QasmParseException ex = assertThrows(QasmParseException.class, () ->
-            service.parse(a, "f-a.qasm", new FakeFiles().add("a.qasm", a))
-        );
+        FakeFiles files = new FakeFiles().add("a.qasm", a);
+        QasmParseException ex = assertThrows(QasmParseException.class, () -> service.parse(a, "f-a.qasm", files));
 
         assertTrue(ex.getMessage().contains("Circular include"), ex.getMessage());
     }
@@ -227,9 +226,8 @@ class QasmIncludeTest {
             include "broken.qasm";
             """;
 
-        QasmParseException ex = assertThrows(QasmParseException.class, () ->
-            service.parse(main, "f-main.qasm", new FakeFiles().add("broken.qasm", broken))
-        );
+        FakeFiles files = new FakeFiles().add("broken.qasm", broken);
+        QasmParseException ex = assertThrows(QasmParseException.class, () -> service.parse(main, "f-main.qasm", files));
 
         assertTrue(ex.getMessage().contains("broken.qasm"), ex.getMessage());
     }
@@ -295,7 +293,8 @@ class QasmIncludeTest {
             missing q[0];
             """;
 
-        QasmParseException ex = assertThrows(QasmParseException.class, () -> service.parse(main, "f-main.qasm", new FakeFiles()));
+        FakeFiles files = new FakeFiles();
+        QasmParseException ex = assertThrows(QasmParseException.class, () -> service.parse(main, "f-main.qasm", files));
 
         assertTrue(ex.getMessage().contains("missing.qasm"), ex.getMessage());
     }

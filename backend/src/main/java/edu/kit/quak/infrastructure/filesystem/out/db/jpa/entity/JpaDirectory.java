@@ -5,13 +5,13 @@ import jakarta.persistence.Entity;
 
 @Entity
 @DiscriminatorValue("directory")
-public class JpaDirectory extends JpaFileElementContainer<JpaDirectory> {
+public class JpaDirectory extends JpaFileElementContainer {
 
     protected JpaDirectory() {
         super();
     }
 
-    public JpaDirectory(String name, JpaFileElementContainer<?> parent) {
+    public JpaDirectory(String name, JpaFileElementContainer parent) {
         super(name, parent);
     }
 }

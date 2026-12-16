@@ -6,7 +6,7 @@ import lombok.Setter;
 /** Domain POJO for FileElement */
 @Setter
 @Getter
-public class File extends FileElement<File> {
+public class File extends FileElement {
 
     public static final String TYPE_IDENTIFIER = "file";
     public static final char ID_PREFIX = 'f';

@@ -179,7 +179,7 @@ class QasmExpressionEvaluator {
                 "Bit index %d is out of range for '%s'%s.".formatted(index, name, width != null ? " of width " + width : "")
             );
         }
-        return ((long) (double) value >> index) & 1L;
+        return (double) ((value.longValue() >> index) & 1L);
     }
 
     private boolean isTrue(OpenQASM3Parser.ExpressionContext expr) {
@@ -210,7 +210,7 @@ class QasmExpressionEvaluator {
                 try {
                     yield Double.parseDouble(trimmed);
                 } catch (NumberFormatException ex) {
-                    if (trimmed.matches("[A-Za-z_][A-Za-z0-9_]*")) {
+                    if (trimmed.matches("[A-Za-z_]\\w*")) {
                         throw new QasmParseException(
                             "Unknown identifier '%s' in constant expression: only loop variables, const declarations and classical declarations with a constant value can be used.".formatted(
                                 trimmed

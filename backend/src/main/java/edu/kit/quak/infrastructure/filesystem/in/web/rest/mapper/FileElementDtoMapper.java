@@ -6,8 +6,6 @@ import edu.kit.quak.core.filesystem.model.FileElement;
 import edu.kit.quak.infrastructure.filesystem.in.web.rest.dto.FileElementDto;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
@@ -23,28 +21,26 @@ import org.springframework.stereotype.Component;
 @Component
 public class FileElementDtoMapper {
 
-    @Autowired
-    @Lazy
-    protected FileDtoMapper fileMapper;
+    private final FileDtoMapper fileMapper;
+    private final DirectoryDtoMapper directoryMapper;
 
-    @Autowired
-    @Lazy
-    protected DirectoryDtoMapper directoryMapper;
-
-    public FileElementDto toDto(FileElement<?> element) {
-        if (element instanceof File file) {
-            return fileMapper.toDetailsResponse(file);
-        } else if (element instanceof Directory dir) {
-            return directoryMapper.toDetailsResponse(dir);
-        } else {
-            throw new IllegalStateException("Unknown FileElement definitionId: " + element.getClass());
-        }
+    public FileElementDtoMapper(@Lazy FileDtoMapper fileMapper, @Lazy DirectoryDtoMapper directoryMapper) {
+        this.fileMapper = fileMapper;
+        this.directoryMapper = directoryMapper;
     }
 
-    public List<FileElementDto> mapSetToList(Set<FileElement<?>> set) {
+    public FileElementDto toDto(FileElement element) {
+        return switch (element) {
+            case File file -> fileMapper.toDetailsResponse(file);
+            case Directory dir -> directoryMapper.toDetailsResponse(dir);
+            default -> throw new IllegalStateException("Unknown FileElement definitionId: " + element.getClass());
+        };
+    }
+
+    public List<FileElementDto> mapSetToList(Set<FileElement> set) {
         if (set == null) {
-            return null;
+            return List.of();
         }
-        return set.stream().map(this::toDto).collect(Collectors.toList());
+        return set.stream().map(this::toDto).toList();
     }
 }

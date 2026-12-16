@@ -67,110 +67,141 @@ public final class SubcircuitBinding {
             return new BindingResult(List.of(), null);
         }
 
-        List<ElementSelector> defQubits = new ArrayList<>();
-        Map<String, Integer> defQubitIndexByKey = new HashMap<>();
-        Map<String, String> defQubitLabelByKey = new HashMap<>();
-        int flatIndex = 0;
-        for (Register register : definition.getRegisters()) {
-            if (!(register instanceof QuantumRegister qr)) {
-                continue;
-            }
-            for (int i = 0; i < qr.getNumberOfQubits(); i++) {
-                ElementSelector sel = new ElementSelector(qr.getId(), i);
-                defQubits.add(sel);
-                String k = key(qr.getId(), i);
-                defQubitIndexByKey.put(k, flatIndex);
-                defQubitLabelByKey.put(k, qr.getName() + "[" + i + "]");
-                flatIndex++;
-            }
-        }
-
-        List<Integer> indices = subcircuitQubitIndices;
-        if (indices == null || indices.isEmpty()) {
-            indices = new ArrayList<>();
-            int count = Math.min(callQubits.size(), defQubits.size());
-            for (int i = 0; i < count; i++) {
-                indices.add(i);
-            }
-        }
-
+        DefinitionQubits defQubits = DefinitionQubits.of(definition);
+        List<Integer> indices = resolveIndices(subcircuitQubitIndices, callQubits.size(), defQubits.selectors().size());
         if (indices.size() > callQubits.size()) {
             return new BindingResult(null, "Number of specified subcircuit qubit indices exceeds call qubits count.");
         }
 
-        Map<String, ElementSelector> mapping = new HashMap<>();
-        Set<Integer> seenIndices = new HashSet<>();
-        for (int pos = 0; pos < indices.size(); pos++) {
-            int targetDefIndex = indices.get(pos);
-            if (targetDefIndex < 0 || targetDefIndex >= defQubits.size()) {
-                return new BindingResult(null, "Subcircuit qubit index " + targetDefIndex + " is out of range for definition.");
-            }
-            if (!seenIndices.add(targetDefIndex)) {
-                return new BindingResult(null, "Duplicate subcircuit qubit index " + targetDefIndex + " specified.");
-            }
-            ElementSelector defSel = defQubits.get(targetDefIndex);
-            mapping.put(key(defSel.getRegisterId(), defSel.getIndex()), callQubits.get(pos));
+        QubitMapping mapping = mapQubits(indices, defQubits, callQubits);
+        if (mapping.errorMessage() != null) {
+            return new BindingResult(null, mapping.errorMessage());
         }
 
         List<QuantumOperation> bound = new ArrayList<>();
         for (Layer layer : definition.getLayers()) {
             for (QuantumOperation operation : layer.getQuantumOperations()) {
-                List<ElementSelector> involved = new ArrayList<>(operation.getTargetQubits());
-                if (operation.getControlQubits() != null) {
-                    involved.addAll(operation.getControlQubits());
+                BindingResult result = bindOperation(operation, mapping.byKey(), defQubits);
+                if (!result.isSuccess()) {
+                    return result;
                 }
-
-                int importedCount = 0;
-                String firstImportedLabel = null;
-                String firstUnimportedLabel = null;
-
-                for (ElementSelector sel : involved) {
-                    String k = key(sel.getRegisterId(), sel.getIndex());
-                    if (mapping.containsKey(k)) {
-                        importedCount++;
-                        if (firstImportedLabel == null) {
-                            firstImportedLabel = defQubitLabelByKey.getOrDefault(k, "q" + defQubitIndexByKey.get(k));
-                        }
-                    } else {
-                        if (firstUnimportedLabel == null) {
-                            firstUnimportedLabel = defQubitLabelByKey.getOrDefault(k, "q" + defQubitIndexByKey.get(k));
-                        }
-                    }
-                }
-
-                if (importedCount == 0) {
-                    // Entirely on unimported wires: independent, safe to skip
-                    continue;
-                }
-
-                if (importedCount < involved.size()) {
-                    // Cross-wire operation: imported qubit is entangled/linked with unimported qubit!
-                    String gateName = describeOperation(operation);
-                    return new BindingResult(
-                        null,
-                        String.format(
-                            "Subcircuit qubit %s is linked to unmapped qubit %s via %s.",
-                            firstImportedLabel,
-                            firstUnimportedLabel,
-                            gateName
-                        )
-                    );
-                }
-
-                // All involved qubits are imported
-                if (operation instanceof Measurement) {
-                    return new BindingResult(null, "Measurements on imported qubits are not supported in subcircuits.");
-                }
-
-                Optional<QuantumOperation> rebound = rebind(operation, mapping);
-                if (rebound.isEmpty()) {
-                    return new BindingResult(null, "Failed to rebind operation " + describeOperation(operation) + ".");
-                }
-                bound.add(rebound.get());
+                bound.addAll(result.operations());
             }
         }
 
         return new BindingResult(bound, null);
+    }
+
+    /** The quantum qubits of the referenced circuit in flat order, with their index and label by key. */
+    private record DefinitionQubits(List<ElementSelector> selectors, Map<String, Integer> indexByKey, Map<String, String> labelByKey) {
+        static DefinitionQubits of(QuantumCircuit definition) {
+            List<ElementSelector> selectors = new ArrayList<>();
+            Map<String, Integer> indexByKey = new HashMap<>();
+            Map<String, String> labelByKey = new HashMap<>();
+            for (Register register : definition.getRegisters()) {
+                if (!(register instanceof QuantumRegister qr)) {
+                    continue;
+                }
+                for (int i = 0; i < qr.getNumberOfQubits(); i++) {
+                    String k = key(qr.getId(), i);
+                    indexByKey.put(k, selectors.size());
+                    labelByKey.put(k, qr.getName() + "[" + i + "]");
+                    selectors.add(new ElementSelector(qr.getId(), i));
+                }
+            }
+            return new DefinitionQubits(selectors, indexByKey, labelByKey);
+        }
+
+        String label(String key) {
+            return labelByKey.getOrDefault(key, "q" + indexByKey.get(key));
+        }
+    }
+
+    /** Definition qubit key to call qubit, or the reason the indices cannot be mapped. */
+    private record QubitMapping(Map<String, ElementSelector> byKey, String errorMessage) {}
+
+    /** The given indices, or positional ones covering as many qubits as both sides have. */
+    private static List<Integer> resolveIndices(List<Integer> subcircuitQubitIndices, int callQubitCount, int defQubitCount) {
+        if (subcircuitQubitIndices != null && !subcircuitQubitIndices.isEmpty()) {
+            return subcircuitQubitIndices;
+        }
+        List<Integer> indices = new ArrayList<>();
+        int count = Math.min(callQubitCount, defQubitCount);
+        for (int i = 0; i < count; i++) {
+            indices.add(i);
+        }
+        return indices;
+    }
+
+    private static QubitMapping mapQubits(List<Integer> indices, DefinitionQubits defQubits, List<ElementSelector> callQubits) {
+        Map<String, ElementSelector> mapping = new HashMap<>();
+        Set<Integer> seenIndices = new HashSet<>();
+        for (int pos = 0; pos < indices.size(); pos++) {
+            int targetDefIndex = indices.get(pos);
+            if (targetDefIndex < 0 || targetDefIndex >= defQubits.selectors().size()) {
+                return new QubitMapping(null, "Subcircuit qubit index " + targetDefIndex + " is out of range for definition.");
+            }
+            if (!seenIndices.add(targetDefIndex)) {
+                return new QubitMapping(null, "Duplicate subcircuit qubit index " + targetDefIndex + " specified.");
+            }
+            ElementSelector defSel = defQubits.selectors().get(targetDefIndex);
+            mapping.put(key(defSel.getRegisterId(), defSel.getIndex()), callQubits.get(pos));
+        }
+        return new QubitMapping(mapping, null);
+    }
+
+    /**
+     * One operation of the definition in the caller's qubits: nothing when it only touches unimported
+     * wires, an error when it links an imported wire to an unimported one or cannot be rebound.
+     */
+    private static BindingResult bindOperation(
+        QuantumOperation operation,
+        Map<String, ElementSelector> mapping,
+        DefinitionQubits defQubits
+    ) {
+        List<ElementSelector> involved = new ArrayList<>(operation.getTargetQubits());
+        if (operation.getControlQubits() != null) {
+            involved.addAll(operation.getControlQubits());
+        }
+
+        int importedCount = 0;
+        String firstImportedLabel = null;
+        String firstUnimportedLabel = null;
+        for (ElementSelector sel : involved) {
+            String k = key(sel.getRegisterId(), sel.getIndex());
+            if (mapping.containsKey(k)) {
+                importedCount++;
+                if (firstImportedLabel == null) {
+                    firstImportedLabel = defQubits.label(k);
+                }
+            } else if (firstUnimportedLabel == null) {
+                firstUnimportedLabel = defQubits.label(k);
+            }
+        }
+
+        if (importedCount == 0) {
+            // Entirely on unimported wires: independent, safe to skip
+            return new BindingResult(List.of(), null);
+        }
+        if (importedCount < involved.size()) {
+            // Cross-wire operation: imported qubit is entangled/linked with unimported qubit!
+            return new BindingResult(
+                null,
+                String.format(
+                    "Subcircuit qubit %s is linked to unmapped qubit %s via %s.",
+                    firstImportedLabel,
+                    firstUnimportedLabel,
+                    describeOperation(operation)
+                )
+            );
+        }
+        if (operation instanceof Measurement) {
+            return new BindingResult(null, "Measurements on imported qubits are not supported in subcircuits.");
+        }
+
+        return rebind(operation, mapping)
+            .map(rebound -> new BindingResult(List.of(rebound), null))
+            .orElseGet(() -> new BindingResult(null, "Failed to rebind operation " + describeOperation(operation) + "."));
     }
 
     private static Optional<QuantumOperation> rebind(QuantumOperation operation, Map<String, ElementSelector> mapping) {

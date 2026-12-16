@@ -1,5 +1,29 @@
 # QuaK Backend
 
+## Spring profiles
+
+The profile decides how users log in. The Compose files and `./gradlew bootRun` set it, so you only need it when you start the backend another way.
+
+| Profile | Set by | Login |
+| --- | --- | --- |
+| `local` | `docker-compose.local.yaml`, `docker-compose.dev.yaml`, `./gradlew bootRun` | none, every request is the single local user |
+| none | `docker-compose.prod.yaml` | OAuth or guest account |
+| `dev` | `./gradlew generateOpenApiDocs` | OAuth, guest account, or HTTP Basic `admin` / `admin` for Swagger UI |
+
+To start `bootRun` with another profile, pass it as a system property, for example `./gradlew bootRun -Dspring.profiles.active=dev`.
+
+## Guest accounts
+
+Visitors can try QuaK without signing in. Guest accounts are **enabled by default**, also in production. Set these variables in `backend/.env` to change that:
+
+| Variable                 | Default | Description                                                                                                 |
+| ------------------------ | ------- | ----------------------------------------------------------------------------------------------------------- |
+| `GUEST_ENABLED`          | `true`  | Set to `false` to disable guest accounts.                                                                   |
+| `GUEST_MAX_INACTIVITY`   | `PT2H`  | Inactivity after which a guest and its projects are deleted. Must exceed the session timeout of one hour.   |
+| `GUEST_CLEANUP_INTERVAL` | `PT15M` | How often inactive guests are deleted.                                                                      |
+
+Durations use the ISO-8601 format.
+
 ## Code Formatting and Style
 
 This project uses **Spotless** for code formatting and **Checkstyle** for style enforcement.
@@ -13,7 +37,7 @@ This project uses **Spotless** for code formatting and **Checkstyle** for style 
 
 ### Before Creating a Pull Request
 
-**Spotless formatting checks only run on pull requests** (not on regular pushes to your branch).
+The CI checks the formatting on every pull request and every push to `development` and `main`.
 
 Before creating a PR, ensure your code is properly formatted:
 

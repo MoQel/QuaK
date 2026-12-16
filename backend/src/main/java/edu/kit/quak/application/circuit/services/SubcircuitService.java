@@ -7,6 +7,7 @@ import edu.kit.quak.application.filesystem.ports.in.FileServicePort;
 import edu.kit.quak.core.circuit.model.QuantumCircuit;
 import edu.kit.quak.core.circuit.model.SubcircuitOption;
 import edu.kit.quak.core.circuit.service.SubcircuitReferences;
+import edu.kit.quak.core.filesystem.model.File;
 import edu.kit.quak.core.user.model.User;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -127,7 +128,7 @@ public class SubcircuitService implements SubcircuitServicePort {
             return Optional.empty();
         }
         try {
-            return Optional.ofNullable(fileService.retrieveFile(fileId, user)).map(file -> file.getName());
+            return Optional.ofNullable(fileService.retrieveFile(fileId, user)).map(File::getName);
         } catch (RuntimeException e) {
             // A missing file or a denied read must not fail the whole circuit request; the box then
             // falls back to showing the id.

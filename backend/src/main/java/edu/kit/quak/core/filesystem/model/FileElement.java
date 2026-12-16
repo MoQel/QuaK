@@ -11,12 +11,11 @@ import lombok.Setter;
  * container} or the container itself. The idea behind this class is the concept of files and
  * directories as they are found inside a POSIX filesystem.
  *
- * @param <T> The definitionId used by the implementing classes in the method
  * @author Henrik K
  */
 @Getter
 @Setter
-public abstract class FileElement<T extends FileElement<T>> {
+public abstract class FileElement {
 
     private String id;
     private String name;
@@ -31,7 +30,7 @@ public abstract class FileElement<T extends FileElement<T>> {
         this.lastAccess = Instant.now();
     }
 
-    public FileElement(String name, String parentId) {
+    protected FileElement(String name, String parentId) {
         this.id = getIdPrefix() + "-" + UUID.randomUUID(); // ID generated in Domain (Best Practice)
         this.name = name;
         this.parentId = parentId;
@@ -65,7 +64,7 @@ public abstract class FileElement<T extends FileElement<T>> {
     @Override
     public final boolean equals(Object o) {
         if (this == o) return true;
-        if (!(o instanceof FileElement<?> other)) return false;
+        if (!(o instanceof FileElement other)) return false;
         return id != null && id.equals(other.getId());
     }
 

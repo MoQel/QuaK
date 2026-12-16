@@ -44,9 +44,9 @@ public class FileService extends AbstractFileElementService<File> implements Fil
         log.debug("Creating file '{}' in parent '{}' for user '{}'", element.getName(), parentId, user.getId());
         verifyOwnershipByParentId(parentId, user);
 
-        FileElementContainer<?> parent = getParentById(parentId);
+        FileElementContainer parent = getParentById(parentId);
         parent.addChild(element);
-        FileElementContainer<?> savedParent = delegator.save(parent);
+        FileElementContainer savedParent = delegator.save(parent);
         // Create initially empty content entry
         File createdFile = findElementInParent(savedParent, element.getId());
         contentRepository.saveContent(createdFile.getId(), new byte[0]);
@@ -121,7 +121,7 @@ public class FileService extends AbstractFileElementService<File> implements Fil
         File file = retrieveWithoutAuth(fId);
         verifyOwnershipByParentId(file.getParentId(), user);
 
-        FileElementContainer<?> parent = getParentById(file.getParentId());
+        FileElementContainer parent = getParentById(file.getParentId());
         parent.removeChild(file);
         delegator.save(parent);
         contentRepository.deleteContent(fId);
@@ -151,12 +151,12 @@ public class FileService extends AbstractFileElementService<File> implements Fil
     }
 
     @Override
-    protected boolean isCorrectType(FileElement<?> element) {
+    protected boolean isCorrectType(FileElement element) {
         return element instanceof File;
     }
 
     @Override
-    protected File castToType(FileElement<?> element) {
+    protected File castToType(FileElement element) {
         return (File) element;
     }
 

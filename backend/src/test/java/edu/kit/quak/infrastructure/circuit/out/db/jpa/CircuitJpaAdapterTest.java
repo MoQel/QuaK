@@ -178,7 +178,7 @@ class CircuitJpaAdapterTest {
         assertThat(foundComposite.isInverseForm()).isTrue();
         assertThat(foundComposite.getDefinitionCircuitId()).isEqualTo(definitionCircuitId);
         assertThat(foundComposite.getTargetQubits()).hasSize(2);
-        assertThat(foundComposite.getTargetQubits().get(0).getIndex()).isEqualTo(0);
+        assertThat(foundComposite.getTargetQubits().get(0).getIndex()).isZero();
         assertThat(foundComposite.getTargetQubits().get(1).getIndex()).isEqualTo(1);
         assertThat(foundComposite.getControlQubits()).hasSize(1);
         assertThat(foundComposite.getControlQubits().getFirst().getIndex()).isEqualTo(2);

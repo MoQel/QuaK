@@ -13,7 +13,7 @@ import lombok.Setter;
  */
 @Getter
 @Setter
-public class Project extends FileElementContainer<Project> {
+public class Project extends FileElementContainer {
 
     public static final String TYPE_IDENTIFIER = "project";
     public static final char ID_PREFIX = 'p';

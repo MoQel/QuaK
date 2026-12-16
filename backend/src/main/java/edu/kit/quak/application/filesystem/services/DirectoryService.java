@@ -45,9 +45,9 @@ public class DirectoryService extends AbstractFileElementService<Directory> impl
         log.info("Creating directory '{}' in parent '{}' for user '{}'", container.getName(), parentId, user.getId());
         verifyOwnershipByParentId(parentId, user);
 
-        FileElementContainer<?> parent = getParentById(parentId);
+        FileElementContainer parent = getParentById(parentId);
         parent.addChild(container);
-        FileElementContainer<?> savedParent = delegator.save(parent);
+        FileElementContainer savedParent = delegator.save(parent);
         delegator.touchRootProject(parentId);
         return findElementInParent(savedParent, container.getId());
     }
@@ -89,7 +89,7 @@ public class DirectoryService extends AbstractFileElementService<Directory> impl
         Directory directory = retrieveWithoutAuth(dId);
         verifyOwnershipByParentId(directory.getParentId(), user);
 
-        FileElementContainer<?> parent = getParentById(directory.getParentId());
+        FileElementContainer parent = getParentById(directory.getParentId());
         parent.removeChild(directory);
         delegator.save(parent);
         List<String> fileIds = directory.allFiles().stream().map(File::getId).toList();
@@ -118,12 +118,12 @@ public class DirectoryService extends AbstractFileElementService<Directory> impl
     }
 
     @Override
-    protected boolean isCorrectType(FileElement<?> element) {
+    protected boolean isCorrectType(FileElement element) {
         return element instanceof Directory;
     }
 
     @Override
-    protected Directory castToType(FileElement<?> element) {
+    protected Directory castToType(FileElement element) {
         return (Directory) element;
     }
 

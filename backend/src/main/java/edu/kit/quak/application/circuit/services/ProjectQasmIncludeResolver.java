@@ -108,7 +108,7 @@ public class ProjectQasmIncludeResolver {
             .map(targetFile -> circuitService.getOrCreateByFileId(targetFile.getId(), user).getId());
     }
 
-    private Optional<File> findTargetFile(FileElementContainer<?> startDirectory, String path) {
+    private Optional<File> findTargetFile(FileElementContainer startDirectory, String path) {
         Optional<File> direct = walkToTarget(startDirectory, path);
         if (direct.isPresent()) {
             return direct;
@@ -120,12 +120,12 @@ public class ProjectQasmIncludeResolver {
     }
 
     /** Walks the {@code /}-separated path segments, returning the file the last segment names. */
-    private Optional<File> walkToTarget(FileElementContainer<?> startDirectory, String path) {
+    private Optional<File> walkToTarget(FileElementContainer startDirectory, String path) {
         String[] segments = path.split("/");
-        FileElementContainer<?> current = startDirectory;
+        FileElementContainer current = startDirectory;
 
         for (int i = 0; i < segments.length - 1; i++) {
-            Optional<FileElementContainer<?>> next = descend(current, segments[i]);
+            Optional<FileElementContainer> next = descend(current, segments[i]);
             if (next.isEmpty()) {
                 return Optional.empty();
             }
@@ -135,7 +135,7 @@ public class ProjectQasmIncludeResolver {
     }
 
     /** Resolves one non-final path segment to a directory, honoring {@code .} and {@code ..}. */
-    private Optional<FileElementContainer<?>> descend(FileElementContainer<?> current, String segment) {
+    private Optional<FileElementContainer> descend(FileElementContainer current, String segment) {
         if (segment.isEmpty() || ".".equals(segment)) {
             return Optional.of(current);
         }
@@ -143,12 +143,10 @@ public class ProjectQasmIncludeResolver {
             // Stops at the project root: a project has no parent, so ".." there resolves to nothing.
             return findContainer(current.getParentId());
         }
-        return childByName(current, segment)
-            .filter(Directory.class::isInstance)
-            .map(child -> (FileElementContainer<?>) child);
+        return childByName(current, segment).filter(Directory.class::isInstance).map(FileElementContainer.class::cast);
     }
 
-    private Optional<FileElement<?>> childByName(FileElementContainer<?> container, String name) {
+    private Optional<FileElement> childByName(FileElementContainer container, String name) {
         return container
             .getContents()
             .stream()
@@ -156,7 +154,7 @@ public class ProjectQasmIncludeResolver {
             .findFirst();
     }
 
-    private Optional<FileElementContainer<?>> findContainer(String containerId) {
+    private Optional<FileElementContainer> findContainer(String containerId) {
         return containerId == null ? Optional.empty() : delegator.findContainerById(containerId);
     }
 

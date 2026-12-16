@@ -38,7 +38,7 @@ export function UnsavedChangesAlertDialog() {
                 dispatch(closeAll());
                 break;
             case 'leave':
-                navigate(pendingAction.payload.target);
+                void navigate(pendingAction.payload.target);
                 break;
         }
 

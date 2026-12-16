@@ -47,7 +47,7 @@ export function ManageRolesDialog({ project, open, onOpenChange }: Readonly<Mana
 
     useEffect(() => {
         if (open) {
-            fetchRoles();
+            void fetchRoles();
             setSearchQuery('');
             setSearchResults([]);
             setShowResults(false);

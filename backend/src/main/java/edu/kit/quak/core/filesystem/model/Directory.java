@@ -5,7 +5,7 @@ package edu.kit.quak.core.filesystem.model;
  *
  * @author Henrik K
  */
-public class Directory extends FileElementContainer<Directory> {
+public class Directory extends FileElementContainer {
 
     public static final String TYPE_IDENTIFIER = "directory";
     public static final char ID_PREFIX = 'd';

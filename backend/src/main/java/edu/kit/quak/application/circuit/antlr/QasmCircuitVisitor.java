@@ -323,15 +323,16 @@ public class QasmCircuitVisitor extends OpenQASM3ParserBaseVisitor<Void> {
             return List.of();
         }
         List<Integer> indices = new ArrayList<>();
-        java.util.regex.Pattern pattern = java.util.regex.Pattern.compile("(\\d+)$");
         for (var node : idNodes) {
             String name = node.getText();
-            java.util.regex.Matcher matcher = pattern.matcher(name);
-            if (matcher.find()) {
-                indices.add(Integer.parseInt(matcher.group(1)));
-            } else {
+            int digitsStart = name.length();
+            while (digitsStart > 0 && Character.isDigit(name.charAt(digitsStart - 1))) {
+                digitsStart--;
+            }
+            if (digitsStart == name.length()) {
                 return List.of();
             }
+            indices.add(Integer.parseInt(name.substring(digitsStart)));
         }
         return indices;
     }
@@ -365,9 +366,11 @@ public class QasmCircuitVisitor extends OpenQASM3ParserBaseVisitor<Void> {
             }
             return null;
         }
-        String[] parts = trimmed.split("\\s+");
-        String candidate = parts[parts.length - 1].trim();
-        return candidate.isEmpty() ? null : candidate;
+        int lastTokenStart = trimmed.length();
+        while (lastTokenStart > 0 && !Character.isWhitespace(trimmed.charAt(lastTokenStart - 1))) {
+            lastTokenStart--;
+        }
+        return trimmed.substring(lastTokenStart);
     }
 
     @Override

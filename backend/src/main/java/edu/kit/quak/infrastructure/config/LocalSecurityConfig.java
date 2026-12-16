@@ -41,9 +41,8 @@ public class LocalSecurityConfig {
 
     @Bean
     public SecurityFilterChain localSecurityFilterChain(HttpSecurity http) throws Exception {
-        http
+        CsrfConfigurations.cookieCsrf(http)
             .cors(cors -> cors.configurationSource(localCorsConfigurationSource()))
-            .csrf(csrf -> csrf.disable())
             .addFilterBefore(new LocalAuthenticationFilter(localUsername), AnonymousAuthenticationFilter.class)
             .authorizeHttpRequests(auth -> auth.anyRequest().authenticated());
 

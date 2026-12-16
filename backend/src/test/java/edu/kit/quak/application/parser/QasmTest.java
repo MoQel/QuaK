@@ -1,152 +1,27 @@
 package edu.kit.quak.application.parser;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
-import edu.kit.quak.application.circuit.antlr.OpenQASM3Lexer;
-import edu.kit.quak.application.circuit.antlr.OpenQASM3Parser;
-import edu.kit.quak.application.circuit.antlr.QasmCircuitVisitor;
 import edu.kit.quak.application.circuit.antlr.QasmService;
 import edu.kit.quak.application.circuit.exceptions.QasmParseException;
 import edu.kit.quak.core.circuit.model.QuantumCircuit;
-import edu.kit.quak.core.circuit.model.layer.operation.CompositeQuantumGate;
-import edu.kit.quak.core.circuit.model.layer.operation.ElementaryQuantumGate;
-import edu.kit.quak.core.circuit.model.layer.operation.Measurement;
-import edu.kit.quak.core.circuit.model.layer.operation.QuantumOperation;
-import edu.kit.quak.core.circuit.model.layer.operation.SubcircuitOperation;
+import edu.kit.quak.core.circuit.model.layer.operation.*;
 import edu.kit.quak.core.circuit.model.register.ClassicRegister;
 import edu.kit.quak.core.circuit.model.register.QuantumRegister;
 import edu.kit.quak.core.circuit.model.register.Register;
 import edu.kit.quak.core.circuit.service.QasmCodeGenerator;
 import java.util.ArrayList;
 import java.util.List;
-import org.antlr.v4.runtime.*;
-import org.antlr.v4.runtime.tree.*;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.boot.test.context.SpringBootTest;
 
 @SpringBootTest
 class QasmTest {
-
-    @Test
-    void testQasmParser() {
-        String qasmCode = """
-                /*
-                 * quantum ripple-carry adder
-                 * Cuccaro et al, quant-ph/0410184
-                 */
-                OPENQASM 3;
-                include "stdgates.inc";
-
-                gate majority a, b, c {
-                    cx c, b;
-                    cx c, a;
-                    ccx a, b, c;
-                }
-
-                gate unmaj a, b, c {
-                    ccx a, b, c;
-                    cx c, a;
-                    cx a, b;
-                }
-
-                qubit[1] cin;
-                qubit[4] a;
-                qubit[4] b;
-                qubit[1] cout;
-                bit[5] ans;
-                uint[4] a_in = 1;  // a = 0001
-                uint[4] b_in = 15; // b = 1111
-                // initialize qubits
-                reset cin;
-                reset a;
-                reset b;
-                reset cout;
-
-                // set input states
-                for int i in [0: 3] {
-                  if(bool(a_in[i])) x a[i];
-                  if(bool(b_in[i])) x b[i];
-                }
-                // add a to b, storing result in b
-                majority cin[0], b[0], a[0];
-                for int i in [0: 2] { majority a[i], b[i + 1], a[i + 1]; }
-                cx a[3], cout[0];
-                for int i in [2: -1: 0] { unmaj a[i], b[i + 1], a[i + 1]; }
-                unmaj cin[0], b[0], a[0];
-                measure b[0:3] -> ans[0:3];
-                measure cout[0] -> ans[4];
-            """;
-
-        String qasmCode2 = """
-            // Qubit-Deklarationen
-            qubit[3] q;   // Array mit 3 Qubits
-            qubit r;      // Einzelqubit
-
-            // Gate-Aufrufe
-            x q[0];       // Gate X auf q0
-            cx q[0], q[1]; // CNOT zwischen q0 und q1
-            gphase(pi) r; // GPHASE auf r
-            """;
-
-        String qasmCode4 = """
-            OPENQASM 3.0;
-            include "stdgates.inc";
-
-            qubit[2] q;
-            bit[2] c;
-
-            @composition
-            gate test a, b, c {
-            }
-
-            // Put the first qubit in superposition
-            h q[0];
-
-            // Entangle the first qubit with the second using CNOT
-            cx q[0], q[1];
-
-            // Measure both qubits
-            c[0] = measure q[0];
-            c[1] = measure q[1];
-
-            """;
-
-        String qasmCode3 = """
-            OPENQASM 3.0;
-            include "stdgates.inc";
-
-            qubit[2] q;
-            bit[2] c;
-
-            // Put the first qubit in superposition
-            h q[0];
-
-            // Entangle the first qubit with the second using CNOT
-            cx q[0], q[1];
-
-            // Measure both qubits
-            c[0] = measure q[0];
-            c[1] = measure q[1];
-
-            """;
-
-        CharStream input = CharStreams.fromString(qasmCode4);
-        OpenQASM3Lexer lexer = new OpenQASM3Lexer(input);
-        CommonTokenStream tokens = new CommonTokenStream(lexer);
-        OpenQASM3Parser parser = new OpenQASM3Parser(tokens);
-
-        ParseTree tree = parser.program();
-        System.out.println("Tree");
-        System.out.println(tree.toStringTree(parser));
-
-        QasmCircuitVisitor visitor = new QasmCircuitVisitor();
-        visitor.visit(tree);
-        System.out.println("Circuit");
-        System.out.println(visitor.getCircuit());
-    }
 
     @Test
     void rotationGateAnglesAreParsed() {
@@ -315,7 +190,7 @@ class QasmTest {
         QuantumCircuit reparsed = qasmService.parse(generatedQasm);
         assertEquals(1, reparsed.getLayers().size());
         QuantumOperation op = reparsed.getLayers().getFirst().getQuantumOperations().getFirst();
-        assertTrue(op instanceof SubcircuitOperation);
+        assertInstanceOf(SubcircuitOperation.class, op);
         SubcircuitOperation composite = (SubcircuitOperation) op;
         assertEquals("my_circuit_id_123", composite.getDefinitionCircuitId());
         assertEquals(1, composite.getTargetQubits().get(0).getIndex());
@@ -535,14 +410,7 @@ class QasmTest {
         CompositeQuantumGate bell = (CompositeQuantumGate) circuit.getLayers().getFirst().getQuantumOperations().getFirst();
         assertEquals("bell", bell.getGateName());
         assertEquals(List.of("a", "b"), bell.getDefinition().getParameterNames());
-        assertEquals(
-            List.of(0, 1),
-            bell
-                .getTargetQubits()
-                .stream()
-                .map(sel -> sel.getIndex())
-                .toList()
-        );
+        assertEquals(List.of(0, 1), bell.getTargetQubits().stream().map(ElementSelector::getIndex).toList());
         // Both ports are used, so the box has no pass-through wire.
         assertEquals(bell.getTargetQubits(), bell.getUsedQubits());
 
@@ -569,14 +437,7 @@ class QasmTest {
 
         CompositeQuantumGate skip = (CompositeQuantumGate) circuit.getLayers().getFirst().getQuantumOperations().getFirst();
         assertEquals(List.of("a", "c"), skip.getDefinition().getUsedParameterNames());
-        assertEquals(
-            List.of(0, 2),
-            skip
-                .getUsedQubits()
-                .stream()
-                .map(sel -> sel.getIndex())
-                .toList()
-        );
+        assertEquals(List.of(0, 2), skip.getUsedQubits().stream().map(ElementSelector::getIndex).toList());
         // The box still spans all three wires it was called on.
         assertEquals(3, skip.getTargetQubits().size());
     }
@@ -679,17 +540,11 @@ class QasmTest {
         // The second call swaps the operands, and that must survive the binding.
         assertEquals(
             List.of(0, 1),
-            ((CompositeQuantumGate) oneLevel.get(0)).getTargetQubits()
-                .stream()
-                .map(s -> s.getIndex())
-                .toList()
+            ((CompositeQuantumGate) oneLevel.get(0)).getTargetQubits().stream().map(ElementSelector::getIndex).toList()
         );
         assertEquals(
             List.of(1, 0),
-            ((CompositeQuantumGate) oneLevel.get(1)).getTargetQubits()
-                .stream()
-                .map(s -> s.getIndex())
-                .toList()
+            ((CompositeQuantumGate) oneLevel.get(1)).getTargetQubits().stream().map(ElementSelector::getIndex).toList()
         );
 
         assertEquals(List.of("CX", "CX"), sortedIdentifiers(circuit));
@@ -844,6 +699,12 @@ class QasmTest {
         // The folded ifs set a = 0001 and b = 1111.
         String registerA = circuit.getRegisterByName("a").orElseThrow().getId();
         String registerB = circuit.getRegisterByName("b").orElseThrow().getId();
+        List<String> xTargets = getxTargets(circuit, registerA, registerB);
+        xTargets.sort(String::compareTo);
+        assertEquals(List.of("a[0]", "b[0]", "b[1]", "b[2]", "b[3]"), xTargets);
+    }
+
+    private static List<String> getxTargets(QuantumCircuit circuit, String registerA, String registerB) {
         List<String> xTargets = new ArrayList<>();
         for (var layer : circuit.getLayers()) {
             for (var operation : layer.getQuantumOperations()) {
@@ -855,8 +716,7 @@ class QasmTest {
                 }
             }
         }
-        xTargets.sort(String::compareTo);
-        assertEquals(List.of("a[0]", "b[0]", "b[1]", "b[2]", "b[3]"), xTargets);
+        return xTargets;
     }
 
     @Test
@@ -948,13 +808,6 @@ class QasmTest {
         assertEquals(30, identifiers.size(), "total operations");
     }
 
-    /**
-     * Every operation of the circuit with user-defined gates expanded to elementary ones.
-     *
-     * <p>A custom gate is parsed into a single {@link CompositeQuantumGate} so the editor can draw it
-     * as a box. Tests that are about the resulting gates rather than about the grouping therefore
-     * look at the expansion, which is the same circuit the previous inlining produced.
-     */
     // ---- Reset ----------------------------------------------------------------------------------
 
     /**
@@ -976,15 +829,6 @@ class QasmTest {
         );
 
         assertEquals(List.of("X"), sortedIdentifiers(circuit));
-    }
-
-    /** Resetting live state is a different operation, and silently dropping it would change the circuit. */
-    @Test
-    void aResetAfterAnOperationIsRejected() {
-        QasmParseException exception = assertThrows(QasmParseException.class, () ->
-            new QasmService().parse("OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[1] q;\nh q[0];\nreset q[0];\n")
-        );
-        assertTrue(exception.getMessage().contains("Reset"), exception.getMessage());
     }
 
     /** Only the qubits actually touched count, so a reset of an untouched register still passes. */
@@ -1087,14 +931,6 @@ class QasmTest {
         assertEquals(List.of(1, 2), targetIndices(circuit));
     }
 
-    @Test
-    void broadcastingRegistersOfDifferentSizesIsRejected() {
-        QasmParseException exception = assertThrows(QasmParseException.class, () ->
-            new QasmService().parse("OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[2] a;\nqubit[3] b;\ncx a, b;\n")
-        );
-        assertTrue(exception.getMessage().contains("different sizes"), exception.getMessage());
-    }
-
     /** A gate body sees only its formal qubits, each exactly one qubit -- nothing to broadcast over. */
     @Test
     void aGateBodyDoesNotBroadcast() {
@@ -1189,48 +1025,60 @@ class QasmTest {
         assertEquals(3, measurements(circuit).size());
     }
 
-    @Test
-    void measurementWithoutAClassicBitIsRejected() {
-        QasmParseException exception = assertThrows(QasmParseException.class, () ->
-            new QasmService().parse("OPENQASM 3.0;\nqubit[1] q;\nmeasure q[0];\n")
+    /** Programs the parser must refuse, each with a fragment of the message that explains why. */
+    static Stream<Arguments> rejectedPrograms() {
+        return Stream.of(
+            // Resetting live state is a different operation, and silently dropping it would change the circuit.
+            Arguments.of(
+                Named.of("reset after an operation", "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[1] q;\nh q[0];\nreset q[0];\n"),
+                "Reset"
+            ),
+            Arguments.of(
+                Named.of(
+                    "broadcast over registers of different sizes",
+                    "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nqubit[2] a;\nqubit[3] b;\ncx a, b;\n"
+                ),
+                "different sizes"
+            ),
+            Arguments.of(Named.of("measurement without a classic bit", "OPENQASM 3.0;\nqubit[1] q;\nmeasure q[0];\n"), "classic bit"),
+            Arguments.of(
+                Named.of("measurement of mismatched width", "OPENQASM 3.0;\nqubit[4] q;\nbit[2] c;\nmeasure q[0:3] -> c[0:1];\n"),
+                "same width"
+            ),
+            Arguments.of(
+                Named.of("measurement into an unknown register", "OPENQASM 3.0;\nqubit[1] q;\nmeasure q[0] -> missing[0];\n"),
+                "unknown classic register"
+            ),
+            Arguments.of(
+                Named.of("measurement outside the classic register", "OPENQASM 3.0;\nqubit[1] q;\nbit[1] c;\nmeasure q[0] -> c[3];\n"),
+                "outside register"
+            ),
+            // A gate body is a unitary definition; a measurement in one has no circuit form.
+            Arguments.of(
+                Named.of(
+                    "measurement inside a gate body",
+                    "OPENQASM 3.0;\nbit[1] c;\ngate g a { measure a -> c[0]; }\nqubit[1] q;\ng q[0];\n"
+                ),
+                "cannot contain a measurement"
+            ),
+            // Classical registers share the circuit's namespace, so a gate must not select into one.
+            Arguments.of(
+                Named.of("gate on a classic register", "OPENQASM 2.0;\ninclude \"qelib1.inc\";\ncreg ans[2];\nx ans[0];\n"),
+                "classic register"
+            ),
+            Arguments.of(
+                Named.of("measurement with a compound assignment", "OPENQASM 3.0;\nqubit[1] q;\nbit[1] c;\nc[0] |= measure q[0];\n"),
+                "'='"
+            )
         );
-        assertTrue(exception.getMessage().contains("classic bit"), exception.getMessage());
     }
 
-    @Test
-    void measurementOfMismatchedWidthIsRejected() {
-        assertThrows(QasmParseException.class, () ->
-            new QasmService().parse("OPENQASM 3.0;\nqubit[4] q;\nbit[2] c;\nmeasure q[0:3] -> c[0:1];\n")
-        );
-    }
-
-    @Test
-    void measurementIntoAnUnknownRegisterIsRejected() {
-        assertThrows(QasmParseException.class, () -> new QasmService().parse("OPENQASM 3.0;\nqubit[1] q;\nmeasure q[0] -> missing[0];\n"));
-    }
-
-    @Test
-    void measurementOutsideTheClassicRegisterIsRejected() {
-        assertThrows(QasmParseException.class, () ->
-            new QasmService().parse("OPENQASM 3.0;\nqubit[1] q;\nbit[1] c;\nmeasure q[0] -> c[3];\n")
-        );
-    }
-
-    /** A `gate` body is a unitary definition; a measurement in one has no circuit form. */
-    @Test
-    void measurementInsideAGateBodyIsRejected() {
-        assertThrows(QasmParseException.class, () ->
-            new QasmService().parse("OPENQASM 3.0;\nbit[1] c;\ngate g a { measure a -> c[0]; }\nqubit[1] q;\ng q[0];\n")
-        );
-    }
-
-    /** Classical registers share the circuit's namespace, so a gate must not select into one. */
-    @Test
-    void gateOnAClassicRegisterIsRejected() {
-        QasmParseException exception = assertThrows(QasmParseException.class, () ->
-            new QasmService().parse("OPENQASM 2.0;\ninclude \"qelib1.inc\";\ncreg ans[2];\nx ans[0];\n")
-        );
-        assertTrue(exception.getMessage().contains("classic register"), exception.getMessage());
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("rejectedPrograms")
+    void invalidProgramsAreRejected(String source, String messageFragment) {
+        QasmService qasmService = new QasmService();
+        QasmParseException exception = assertThrows(QasmParseException.class, () -> qasmService.parse(source));
+        assertTrue(exception.getMessage().contains(messageFragment), exception.getMessage());
     }
 
     /**
@@ -1317,14 +1165,6 @@ class QasmTest {
     }
 
     @Test
-    void measurementCombinedWithACompoundAssignmentIsRejected() {
-        QasmParseException exception = assertThrows(QasmParseException.class, () ->
-            new QasmService().parse("OPENQASM 3.0;\nqubit[1] q;\nbit[1] c;\nc[0] |= measure q[0];\n")
-        );
-        assertTrue(exception.getMessage().contains("'='"), exception.getMessage());
-    }
-
-    @Test
     void assignedMeasurementSurvivesACodeRoundTrip() {
         QasmService qasmService = new QasmService();
         QuantumCircuit circuit = qasmService.parse(
@@ -1357,6 +1197,13 @@ class QasmTest {
             .toList();
     }
 
+    /**
+     * Every operation of the circuit with user-defined gates expanded to elementary ones.
+     *
+     * <p>A custom gate is parsed into a single {@link CompositeQuantumGate} so the editor can draw it
+     * as a box. Tests that are about the resulting gates rather than about the grouping therefore
+     * look at the expansion, which is the same circuit the previous inlining produced.
+     */
     private List<QuantumOperation> elementaryOperations(QuantumCircuit circuit) {
         List<QuantumOperation> operations = new ArrayList<>();
         for (var layer : circuit.getLayers()) {

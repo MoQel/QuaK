@@ -254,8 +254,11 @@ class QuantumCircuitTest {
         ElementSelector target = new ElementSelector(registerId, 0);
         ElementSelector classicBit = new ElementSelector("creg", 0);
 
+        List<ElementSelector> targets = List.of(target);
+        List<ElementSelector> controls = List.of();
+        List<ElementSelector> classicBits = List.of(classicBit);
         assertThrows(InvalidOperationConfigurationException.class, () ->
-            new Measurement(QuantumOperationLibrary.MEASURE, true, List.of(target), List.of(), List.of(classicBit))
+            new Measurement(QuantumOperationLibrary.MEASURE, true, targets, controls, classicBits)
         );
     }
 
@@ -266,8 +269,11 @@ class QuantumCircuitTest {
         ElementSelector control = new ElementSelector(registerId, 1);
         ElementSelector classicBit = new ElementSelector("creg", 0);
 
+        List<ElementSelector> targets = List.of(target);
+        List<ElementSelector> controls = List.of(control);
+        List<ElementSelector> classicBits = List.of(classicBit);
         assertThrows(InvalidOperationConfigurationException.class, () ->
-            new Measurement(QuantumOperationLibrary.MEASURE, false, List.of(target), List.of(control), List.of(classicBit))
+            new Measurement(QuantumOperationLibrary.MEASURE, false, targets, controls, classicBits)
         );
     }
 
@@ -278,8 +284,11 @@ class QuantumCircuitTest {
         ElementSelector target1 = new ElementSelector(registerId, 1);
         ElementSelector classicBit = new ElementSelector("creg", 0);
 
+        List<ElementSelector> targets = List.of(target0, target1);
+        List<ElementSelector> controls = List.of();
+        List<ElementSelector> classicBits = List.of(classicBit);
         assertThrows(InvalidOperationConfigurationException.class, () ->
-            new Measurement(QuantumOperationLibrary.MEASURE, false, List.of(target0, target1), List.of(), List.of(classicBit))
+            new Measurement(QuantumOperationLibrary.MEASURE, false, targets, controls, classicBits)
         );
     }
 
@@ -288,8 +297,11 @@ class QuantumCircuitTest {
         String registerId = createCircuitWithQuantumRegister().getRegisters().getFirst().getId();
         ElementSelector target = new ElementSelector(registerId, 0);
 
+        List<ElementSelector> targets = List.of(target);
+        List<ElementSelector> controls = List.of();
+        List<ElementSelector> classicBits = List.of();
         assertThrows(InvalidOperationConfigurationException.class, () ->
-            new Measurement(QuantumOperationLibrary.MEASURE, false, List.of(target), List.of(), List.of())
+            new Measurement(QuantumOperationLibrary.MEASURE, false, targets, controls, classicBits)
         );
     }
 

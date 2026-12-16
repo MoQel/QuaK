@@ -57,7 +57,7 @@ class FileElementContainerRepositoryDelegatorTest {
         doReturn(Optional.of(projectRepo)).when(registry).getRepository('p');
         when(projectRepo.findById(id)).thenReturn(Optional.of(project));
 
-        Optional<FileElementContainer<?>> result = delegator.findContainerById(id);
+        Optional<FileElementContainer> result = delegator.findContainerById(id);
 
         assertTrue(result.isPresent());
         assertSame(project, result.get());
@@ -80,7 +80,7 @@ class FileElementContainerRepositoryDelegatorTest {
         String id = "x-unknown";
         when(registry.getRepository('x')).thenReturn(Optional.empty());
 
-        Optional<FileElementContainer<?>> result = delegator.findContainerById(id);
+        Optional<FileElementContainer> result = delegator.findContainerById(id);
 
         assertTrue(result.isEmpty());
     }

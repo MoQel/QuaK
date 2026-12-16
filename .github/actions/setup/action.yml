@@ -1,0 +1,36 @@
+name: Set up toolchain
+description: Installs the Java and Node.js versions pinned in .java-version and .nvmrc.
+
+inputs:
+  java:
+    description: Install JDK and Gradle.
+    default: "false"
+  node:
+    description: Install Node.js and the npm workspace dependencies.
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: Set up JDK
+      if: inputs.java == 'true'
+      uses: actions/setup-java@c1e323688fd81a25caa38c78aa6df2d33d3e20d9 # v4
+      with:
+        java-version-file: .java-version
+        distribution: temurin
+
+    - name: Set up Gradle
+      if: inputs.java == 'true'
+      uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
+
+    - name: Set up Node
+      if: inputs.node == 'true'
+      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      with:
+        node-version-file: .nvmrc
+        cache: npm
+
+    - name: Install npm dependencies
+      if: inputs.node == 'true'
+      shell: bash
+      run: npm ci --ignore-scripts

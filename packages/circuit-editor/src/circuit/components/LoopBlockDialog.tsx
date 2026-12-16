@@ -64,7 +64,7 @@ function RepeatForm({
     const repeatCount = Number(text);
     const isValid = Number.isInteger(repeatCount) && repeatCount >= MIN_REPEAT_COUNT;
 
-    const handleSubmit = (event: React.FormEvent) => {
+    const handleSubmit = (event: React.SubmitEvent) => {
         event.preventDefault();
         if (!isValid) return;
         onSubmit(draft.operationIds, repeatCount, draft.loopBlockId);
