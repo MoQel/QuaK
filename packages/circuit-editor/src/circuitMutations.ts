@@ -25,6 +25,15 @@ const operationReferencesRegister = (op: QuantumOperationDto, registerId: string
     getInvolvedSelectors(op).some((sel) => sel.registerId === registerId) ||
     (op.type === 'MEASUREMENT' && op.classicBits.some((sel) => sel.registerId === registerId));
 
+/** The first of `q`, `q1`, `q2`, ... that no register (quantum/classic) uses yet. */
+const freeRegisterName = (registers: RegisterResponse[]): string => {
+    const taken = new Set(registers.map((register) => register.name));
+    if (!taken.has('q')) return 'q';
+    let suffix = 1;
+    while (taken.has(`q${suffix}`)) suffix++;
+    return `q${suffix}`;
+};
+
 /** Shifts selectors above the removed index down by one to mirror backend re-indexing. */
 const shiftSelectorsAfterRemoval = (
     selectors: ElementSelectorDto[],
@@ -82,7 +91,21 @@ export function createCircuitMutations(circuit: CircuitResponse | undefined, set
     const addQubit = (registerId?: string) => {
         if (!circuit) return;
         const targetRegId = registerId ?? circuit.registers.findLast(isQuantumRegister)?.id;
-        if (!targetRegId) return;
+        if (!targetRegId) {
+            setCircuit({
+                ...circuit,
+                registers: [
+                    ...circuit.registers,
+                    {
+                        id: crypto.randomUUID(),
+                        name: freeRegisterName(circuit.registers),
+                        type: REGISTER_TYPE_QUANTUM,
+                        numberOfQubits: 1,
+                    },
+                ],
+            });
+            return;
+        }
 
         setCircuit({
             ...circuit,
@@ -127,18 +150,7 @@ export function createCircuitMutations(circuit: CircuitResponse | undefined, set
 
     const resetCircuit = () => {
         if (!circuit) return;
-        setCircuit({
-            ...circuit,
-            registers: [
-                {
-                    id: crypto.randomUUID(),
-                    name: 'q',
-                    type: REGISTER_TYPE_QUANTUM,
-                    numberOfQubits: 4,
-                },
-            ],
-            layers: [],
-        });
+        setCircuit({ ...circuit, registers: [], layers: [], loopBlocks: [] });
     };
 
     const addQuantumOperation = (payload: AddQuantumOperationRequest) => {
