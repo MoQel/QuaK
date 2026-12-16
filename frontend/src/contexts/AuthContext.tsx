@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, R
 import { api } from '@/api/api';
 import { API_BASE_URL } from '@/api/backendUrls';
 import type { AuthStatusResponse } from '@/api/dto/auth';
-import QuantumErrorPage from '@/pages/error/QuantumErrorPage';
+import { QuantumErrorPage } from '@/pages/error/QuantumErrorPage';
 
 // Minimal user identity for AuthContext
 interface User {

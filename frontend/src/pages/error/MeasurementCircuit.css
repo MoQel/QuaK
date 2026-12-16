@@ -1,20 +1,4 @@
-@font-face {
-    font-family: 'Besley';
-    font-style: normal;
-    font-weight: 400;
-    font-display: swap;
-    src: url('../../assets/fonts/besley-latin-400-normal.woff2') format('woff2');
-}
-
-@font-face {
-    font-family: 'Victor Mono';
-    font-style: normal;
-    font-weight: 400;
-    font-display: swap;
-    src: url('../../assets/fonts/victor-mono-latin-400-normal.woff2') format('woff2');
-}
-
-.quantum-error-circuit {
+.measurement-circuit {
     /* Animation controls */
     --cycle: 3.6s;
     --needle-swing: 35deg;
@@ -22,25 +6,25 @@
 }
 
 /* The code stays blurred until the photon reaches the meter at 60% of the cycle. */
-.quantum-error-photon {
-    animation: quantum-error-travel var(--cycle) linear infinite;
+.measurement-photon {
+    animation: measurement-travel var(--cycle) linear infinite;
 }
 
-.quantum-error-needle {
+.measurement-needle {
     transform-box: fill-box;
     transform-origin: bottom;
-    animation: quantum-error-measure var(--cycle) ease-out infinite;
+    animation: measurement-swing var(--cycle) ease-out infinite;
 }
 
-.quantum-error-code {
-    animation: quantum-error-collapse var(--cycle) steps(1) infinite;
+.measurement-result {
+    animation: measurement-collapse var(--cycle) steps(1) infinite;
 }
 
-.quantum-error-ghost {
-    animation: quantum-error-flicker var(--cycle) steps(1) infinite;
+.measurement-ghost {
+    animation: measurement-flicker var(--cycle) steps(1) infinite;
 }
 
-@keyframes quantum-error-travel {
+@keyframes measurement-travel {
     60% {
         transform: translateX(174px);
         opacity: 1;
@@ -52,7 +36,7 @@
     }
 }
 
-@keyframes quantum-error-measure {
+@keyframes measurement-swing {
     0%,
     60%,
     100% {
@@ -70,7 +54,7 @@
     }
 }
 
-@keyframes quantum-error-collapse {
+@keyframes measurement-collapse {
     0% {
         opacity: 0.3;
     }
@@ -80,7 +64,7 @@
     }
 }
 
-@keyframes quantum-error-flicker {
+@keyframes measurement-flicker {
     0%,
     24%,
     48% {
@@ -99,7 +83,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .quantum-error-circuit * {
+    .measurement-circuit * {
         animation: none;
     }
 }
