@@ -1,0 +1,107 @@
+namespace: uqtf
+id: uqtf.algorithm.hhl
+aliases: ["HHL algorithm", "quantum linear systems"]
+title: HHL Algorithm
+description: Quantum algorithm for linear systems. Composition of state preparation, QPE, controlled rotation and inverse steps.
+
+abstraction_level: algorithmic-building-block
+category: algorithm
+
+sources:
+  - type: paper
+    reference: Harrow, Hassidim, Lloyd (2009)
+    note: ""
+
+automatability:
+  rating: low
+  rationale: Nested subroutines and eigenvalue-dependent rotation.
+
+contract:
+  parameters:
+    - name: n
+      type: int
+      constraints: "system size"
+    - name: t
+      type: int
+      constraints: "precision qubits"
+    - name: C
+      type: float
+      constraints: "normalization"
+  quantum_registers:
+    - name: b
+      role: input-register
+      width: n
+    - name: phase
+      role: phase-register
+      width: t
+    - name: ancilla
+      role: ancilla
+      width: 1
+  precondition: "b prepared according to the right-hand side"
+  postcondition: "ancilla and phase registers hold solution-related information"
+  success_probability: "high (depends on condition number and precision)"
+  formalization_level: informal
+  comment: ""
+
+relationships:
+  uses:
+    - uqtf.encoding.state-preparation
+    - uqtf.phase-estimation.qpe
+    - uqtf.hhl.controlled-rotation
+  refines: []
+  composed_of:
+    - uqtf.encoding.state-preparation
+    - uqtf.phase-estimation.qpe
+    - uqtf.hhl.controlled-rotation
+  alternative_to: []
+
+implementations:
+  - language: xtend
+    version: "2.x"
+    kind: inline
+    body: |
+      // Xtend blueprint: HHL composition
+      def generateHHL(int n, int t, String bReg, String phaseReg, String ancilla) '''
+        OPENQASM 3.0;
+        include "stdgates.inc";
+        qubit[«n»] «bReg»;
+        qubit[«t»] «phaseReg»;
+        qubit[1] «ancilla»;
+
+        // Reference: uqtf.encoding.state-preparation
+        «generateStatePreparation(bReg, n)»
+
+        // Reference: uqtf.phase-estimation.qpe
+        «generateQPE(t, phaseReg, bReg, "A")»
+
+        // Reference: uqtf.hhl.controlled-rotation
+        «generateControlledRotation(0.5, ancilla)»
+
+        // Inverse QPE (derived from QPE / QFT)
+        // uncompute phase register
+      '''
+    parameters_binding:
+      n: "system size"
+      t: "precision"
+      C: "normalization"
+      b: "input register"
+      phase: "phase register"
+      ancilla: "ancilla"
+    notes: "Composition example. Inverse steps left as comments. Concrete demonstrator in hhl.qasm."
+  - language: openqasm
+    version: "3.0"
+    kind: file
+    body: "hhl.qasm"
+    parameters_binding:
+      n: "1"
+      t: "2"
+      b: "b"
+      phase: "phase_reg"
+      ancilla: "a"
+    notes: "Minimal runnable slice"
+
+metadata:
+  created: 2026-12-10
+  version: "0.1"
+  status: draft
+  tags: ["algorithm", "hhl", "composition"]

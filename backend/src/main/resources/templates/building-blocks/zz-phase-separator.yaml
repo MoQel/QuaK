@@ -1,0 +1,77 @@
+namespace: uqtf
+id: uqtf.building-block.zz-phase-separator
+aliases: ["ZZ cost", "phase separator demonstrator"]
+title: ZZ Phase Separator
+description: Simple two-qubit ZZ interaction used as a demonstrator for a QAOA cost Hamiltonian.
+
+abstraction_level: low-level-circuit
+category: building-block
+
+sources:
+  - type: implementation-building-block
+    reference: standard QAOA cost for MaxCut-style problems
+    note: "demonstrator"
+
+automatability:
+  rating: high
+  rationale: Fixed CNOT-Rz-CNOT pattern.
+
+contract:
+  parameters:
+    - name: gamma
+      type: float
+      constraints: "variational angle"
+  quantum_registers:
+    - name: q0
+      role: qubit
+      width: 1
+    - name: q1
+      role: qubit
+      width: 1
+  precondition: "arbitrary"
+  postcondition: "relative phase according to ZZ"
+  success_probability: "1"
+  formalization_level: informal
+  comment: ""
+
+relationships:
+  uses: []
+  refines: []
+  composed_of: []
+  alternative_to: []
+
+implementations:
+  - language: xtend
+    version: "2.x"
+    kind: inline
+    body: |
+      // Xtend blueprint: ZZ phase separator
+      def generateZZPhaseSeparator(double gamma, String q0, String q1) '''
+        OPENQASM 3.0;
+        include "stdgates.inc";
+        qubit[1] «q0»;
+        qubit[1] «q1»;
+        cx «q0»[0], «q1»[0];
+        rz(«2 * gamma») «q1»[0];
+        cx «q0»[0], «q1»[0];
+      '''
+    parameters_binding:
+      gamma: "variational parameter"
+      q0: "first qubit"
+      q1: "second qubit"
+    notes: "Standard decomposition of exp(-i gamma Z⊗Z)."
+  - language: openqasm
+    version: "3.0"
+    kind: file
+    body: "zz-phase-separator.qasm"
+    parameters_binding:
+      gamma: "0.5"
+      q0: "q0"
+      q1: "q1"
+    notes: "Runnable example"
+
+metadata:
+  created: 2026-12-10
+  version: "0.1"
+  status: draft
+  tags: ["building-block", "qaoa"]

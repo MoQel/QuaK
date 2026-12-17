@@ -1,0 +1,73 @@
+namespace: uqtf
+id: uqtf.qaoa.cost-hamiltonian
+aliases: ["cost Hamiltonian", "phase separator", "U_C"]
+title: Cost Hamiltonian / Phase Separator
+description: Apply U_C(gamma) = exp(-i gamma H_C), encoding objective costs as phases.
+
+abstraction_level: algorithmic-building-block
+category: qaoa
+
+sources:
+  - type: paper
+    reference: Farhi, Goldstone, Gutmann (2014)
+    note: ""
+
+automatability:
+  rating: medium
+  rationale: Depends on the concrete cost Hamiltonian.
+
+contract:
+  parameters:
+    - name: gamma
+      type: float
+      constraints: "variational parameter"
+  quantum_registers:
+    - name: q
+      role: problem-register
+      width: "n"
+  precondition: "arbitrary"
+  postcondition: "phases applied according to cost"
+  success_probability: "1"
+  formalization_level: informal
+  comment: ""
+
+relationships:
+  uses:
+    - uqtf.building-block.zz-phase-separator
+  refines: []
+  composed_of:
+    - uqtf.building-block.zz-phase-separator
+  alternative_to: []
+
+implementations:
+  - language: xtend
+    version: "2.x"
+    kind: inline
+    body: |
+      // Xtend blueprint: cost Hamiltonian demonstrator using ZZ separators
+      def generateCostHamiltonian(double gamma, String registerName, int n) '''
+        OPENQASM 3.0;
+        include "stdgates.inc";
+        qubit[«n»] «registerName»;
+        // Example: one ZZ term on qubits 0 and 1
+        // Reference: uqtf.building-block.zz-phase-separator
+        «generateZZPhaseSeparator(gamma, registerName + "[0]", registerName + "[1]")»
+      '''
+    parameters_binding:
+      gamma: "variational parameter"
+      q: "problem register"
+    notes: "Demonstrator with a single ZZ interaction. Real cost Hamiltonians have multiple terms."
+  - language: openqasm
+    version: "3.0"
+    kind: file
+    body: "cost-hamiltonian.qasm"
+    parameters_binding:
+      gamma: "0.5"
+      q: "q"
+    notes: "Runnable ZZ demonstrator"
+
+metadata:
+  created: 2026-11-06
+  version: "0.1"
+  status: draft
+  tags: ["qaoa", "medium-priority"]

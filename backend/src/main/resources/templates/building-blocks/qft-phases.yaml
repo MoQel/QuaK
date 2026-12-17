@@ -1,0 +1,73 @@
+namespace: uqtf
+id: uqtf.building-block.qft-phases
+aliases: ["QFT controlled phases", "phase ladder"]
+title: QFT Controlled Phase Ladder
+description: Sequence of controlled phase gates used inside the Quantum Fourier Transform.
+
+abstraction_level: low-level-circuit
+category: building-block
+
+sources:
+  - type: implementation-building-block
+    reference: standard QFT circuit
+    note: "shared subroutine for QFT"
+
+automatability:
+  rating: high
+  rationale: Fixed pattern of controlled phases.
+
+contract:
+  parameters:
+    - name: n
+      type: int
+      constraints: "n >= 2"
+  quantum_registers:
+    - name: q
+      role: target-register
+      width: n
+  precondition: "arbitrary state"
+  postcondition: "controlled phases applied according to QFT schedule"
+  success_probability: "1"
+  formalization_level: informal
+  comment: ""
+
+relationships:
+  uses: []
+  refines: []
+  composed_of: []
+  alternative_to: []
+
+implementations:
+  - language: xtend
+    version: "2.x"
+    kind: inline
+    body: |
+      // Xtend blueprint: controlled-phase ladder for QFT
+      def generateQFTPhases(int n, String registerName) '''
+        OPENQASM 3.0;
+        include "stdgates.inc";
+        qubit[«n»] «registerName»;
+        «FOR i : 0..<n»
+          «FOR j : (i+1)..<n»
+            cp(pi / «1 << (j-i)») «registerName»[«j»], «registerName»[«i»];
+          «ENDFOR»
+        «ENDFOR»
+      '''
+    parameters_binding:
+      n: "register width"
+      q: "target register"
+    notes: "Complete for any n. Used by the QFT template."
+  - language: openqasm
+    version: "3.0"
+    kind: file
+    body: "qft-phases.qasm"
+    parameters_binding:
+      n: "3"
+      q: "q"
+    notes: "Runnable n=3 example"
+
+metadata:
+  created: 2026-12-10
+  version: "0.1"
+  status: draft
+  tags: ["building-block", "qft"]

@@ -1,0 +1,71 @@
+namespace: uqtf
+id: uqtf.measurement.output
+aliases: ["measurement", "output extraction"]
+title: Measurement and Output Extraction
+description: Measure selected qubits and map outcomes to classical data.
+
+abstraction_level: low-level-circuit
+category: measurement
+
+sources:
+  - type: catalogue
+    reference: Standard circuit model
+    note: ""
+
+automatability:
+  rating: high
+  rationale: Direct measurement.
+
+contract:
+  parameters:
+    - name: qubits
+      type: list
+      constraints: "subset of register"
+  quantum_registers:
+    - name: q
+      role: measured-register
+      width: "n"
+  precondition: "arbitrary quantum state"
+  postcondition: "classical bits holding measurement outcomes"
+  success_probability: "1"
+  formalization_level: informal
+  comment: ""
+
+relationships:
+  uses: []
+  refines: []
+  composed_of: []
+  alternative_to: []
+
+implementations:
+  - language: xtend
+    version: "2.x"
+    kind: inline
+    body: |
+      // Xtend blueprint: measurement
+      def generateMeasurement(String registerName, int n) '''
+        OPENQASM 3.0;
+        include "stdgates.inc";
+        qubit[«n»] «registerName»;
+        bit[«n»] c;
+        «FOR i : 0..<n»
+          measure «registerName»[«i»] -> c[«i»];
+        «ENDFOR»
+      '''
+    parameters_binding:
+      qubits: "indices"
+    notes: "Self-contained."
+  - language: openqasm
+    version: "3.0"
+    kind: file
+    body: "measurement.qasm"
+    parameters_binding:
+      n: "2"
+      q: "q"
+    notes: "Runnable example"
+
+metadata:
+  created: 2026-11-06
+  version: "0.1"
+  status: draft
+  tags: ["measurement", "high-priority"]

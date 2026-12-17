@@ -1,0 +1,80 @@
+namespace: uqtf
+id: uqtf.building-block.phase-flip-zero
+aliases: ["phase flip on zero", "multi-controlled Z on |0>"]
+title: Phase Flip on Zero
+description: Apply a phase of -1 to the all-zero basis state (used by diffusion and some oracles).
+
+abstraction_level: low-level-circuit
+category: building-block
+
+sources:
+  - type: implementation-building-block
+    reference: standard Grover diffusion construction
+    note: "shared subroutine"
+
+automatability:
+  rating: high
+  rationale: Fixed pattern of X gates around a multi-controlled Z.
+
+contract:
+  parameters:
+    - name: n
+      type: int
+      constraints: "n >= 1"
+  quantum_registers:
+    - name: q
+      role: target-register
+      width: n
+  precondition: "arbitrary state"
+  postcondition: "phase of |0...0> flipped"
+  success_probability: "1"
+  formalization_level: projector
+  comment: ""
+
+relationships:
+  uses: []
+  refines: []
+  composed_of: []
+  alternative_to: []
+
+implementations:
+  - language: xtend
+    version: "2.x"
+    kind: inline
+    body: |
+      // Xtend blueprint: phase flip on |0...0>
+      def generatePhaseFlipZero(int n, String registerName) '''
+        OPENQASM 3.0;
+        include "stdgates.inc";
+        qubit[«n»] «registerName»;
+        «FOR i : 0..<n»
+          x «registerName»[«i»];
+        «ENDFOR»
+        // multi-controlled Z (for n=2 this is cz; higher n needs decomposition or cc...z)
+        «IF n == 2»
+          cz «registerName»[0], «registerName»[1];
+        «ELSE»
+          // TODO: multi-controlled Z for n > 2
+        «ENDIF»
+        «FOR i : 0..<n»
+          x «registerName»[«i»];
+        «ENDFOR»
+      '''
+    parameters_binding:
+      n: "register width"
+      q: "target register"
+    notes: "Complete for n=2. Higher n needs a multi-controlled Z primitive."
+  - language: openqasm
+    version: "3.0"
+    kind: file
+    body: "phase-flip-zero.qasm"
+    parameters_binding:
+      n: "2"
+      q: "q"
+    notes: "Runnable n=2 example"
+
+metadata:
+  created: 2026-11-26
+  version: "0.1"
+  status: draft
+  tags: ["building-block", "diffusion", "oracle"]

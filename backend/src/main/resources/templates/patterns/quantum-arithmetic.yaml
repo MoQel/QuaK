@@ -1,0 +1,71 @@
+namespace: uqtf
+id: uqtf.arithmetic.quantum-arithmetic
+aliases: ["quantum arithmetic"]
+title: Quantum Arithmetic
+description: Implement reusable arithmetic operations as circuits.
+
+abstraction_level: algorithmic-building-block
+category: arithmetic
+
+sources:
+  - type: empirical
+    reference: Ramalho et al. (2026)
+    note: ""
+
+automatability:
+  rating: medium
+  rationale: Reversible arithmetic circuits vary in complexity.
+
+contract:
+  parameters:
+    - name: operation
+      type: string
+      constraints: "add, multiply, etc."
+  quantum_registers:
+    - name: a
+      role: operand
+      width: "n"
+    - name: b
+      role: operand
+      width: "n"
+  precondition: "operands in basis states"
+  postcondition: "result register holds result"
+  success_probability: "1"
+  formalization_level: informal
+  comment: ""
+
+relationships:
+  uses: []
+  refines: []
+  composed_of: []
+  alternative_to: []
+
+implementations:
+  - language: xtend
+    version: "2.x"
+    kind: inline
+    body: |
+      // Xtend blueprint: quantum arithmetic (demonstrator stub)
+      def generateQuantumArithmetic(String op, String a, String b) '''
+        OPENQASM 3.0;
+        include "stdgates.inc";
+        qubit[2] «a»;
+        qubit[2] «b»;
+        // TODO: reversible adder / multiplier depending on «op»
+      '''
+    parameters_binding:
+      operation: "add / multiply / ..."
+    notes: "Stub. Reversible arithmetic circuits are non-trivial."
+  - language: openqasm
+    version: "3.0"
+    kind: file
+    body: "quantum-arithmetic.qasm"
+    parameters_binding:
+      operation: "add"
+    notes: "Placeholder"
+
+metadata:
+  created: 2026-11-06
+  version: "0.1"
+  status: draft
+  tags: ["arithmetic", "medium-priority"]

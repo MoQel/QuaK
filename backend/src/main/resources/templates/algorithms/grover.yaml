@@ -1,0 +1,117 @@
+namespace: uqtf
+id: uqtf.search.grover
+aliases: ["Grover algorithm"]
+title: Grover Search
+description: Amplitude amplification refinement of unstructured search.
+
+abstraction_level: algorithmic-building-block
+category: search
+
+sources:
+  - type: paper
+    reference: Grover (1996)
+    note: ""
+
+automatability:
+  rating: medium
+  rationale: Composition of standard components.
+
+contract:
+  parameters:
+    - name: n
+      type: int
+      constraints: "n >= 1"
+    - name: f
+      type: bool-function
+      constraints: ""
+    - name: iterations
+      type: int
+      constraints: ""
+  quantum_registers:
+    - name: q
+      role: search-register
+      width: n
+  precondition: "q in |0>^n"
+  postcondition: "high probability of measuring a solution"
+  success_probability: "high"
+  formalization_level: projector
+  comment: ""
+
+relationships:
+  uses:
+    - uqtf.state-preparation.uniform-superposition
+    - uqtf.oracle.phase-oracle
+    - uqtf.amplification.diffusion
+  refines: []
+  composed_of:
+    - uqtf.state-preparation.uniform-superposition
+    - uqtf.oracle.phase-oracle
+    - uqtf.amplification.diffusion
+  alternative_to: []
+
+implementations:
+  - language: xtend
+    version: "2.x"
+    kind: inline
+    body: |
+      // Xtend blueprint showing template references
+      // (does not inline the bodies of the used templates)
+      def generateGrover(int n, int iterations, String registerName, String markedState) '''
+        OPENQASM 3.0;
+        include "stdgates.inc";
+        qubit[«n»] «registerName»;
+
+        // Reference: uqtf.state-preparation.uniform-superposition
+        «generateUniformSuperposition(n, registerName)»
+
+        «FOR i : 1..iterations»
+          // Reference: uqtf.oracle.phase-oracle
+          «generatePhaseOracle(n, registerName, markedState)»
+
+          // Reference: uqtf.amplification.diffusion
+          «generateDiffusion(n, registerName)»
+        «ENDFOR»
+      '''
+
+      // The three methods below would live in (or be imported from) the other templates
+      def generateUniformSuperposition(int n, String registerName) '''
+        «FOR i : 0..<n»
+          h «registerName»[«i»];
+        «ENDFOR»
+      '''
+
+      def generatePhaseOracle(int n, String registerName, String markedState) '''
+        // Reference: uqtf.building-block.boolean-oracle
+        «generateBooleanOracle(n, registerName, markedState)»
+      '''
+
+      def generateDiffusion(int n, String registerName) '''
+        // Reference: uqtf.state-preparation.uniform-superposition
+        «generateUniformSuperposition(n, registerName)»
+        // Reference: uqtf.building-block.phase-flip-zero
+        «generatePhaseFlipZero(n, registerName)»
+        // Reference again
+        «generateUniformSuperposition(n, registerName)»
+      '''
+    parameters_binding:
+      n: "register width"
+      f: "marked state / Boolean function"
+      iterations: "number of Grover iterations"
+      q: "search register name"
+    notes: "Now references the building blocks (boolean-oracle and phase-flip-zero). Concrete expanded circuit is in grover.qasm."
+  - language: openqasm
+    version: "3.0"
+    kind: file
+    body: "grover.qasm"
+    parameters_binding:
+      n: "2 (demonstrator)"
+      f: "marks |11>"
+      iterations: "1"
+      q: "q"
+    notes: "Runnable composition example"
+
+metadata:
+  created: 2026-11-06
+  version: "0.1"
+  status: draft
+  tags: ["search", "composition"]

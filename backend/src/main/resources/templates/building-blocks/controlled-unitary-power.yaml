@@ -1,0 +1,82 @@
+namespace: uqtf
+id: uqtf.building-block.controlled-unitary-power
+aliases: ["controlled-U power", "c-U^{2^k}"]
+title: Controlled Unitary Power
+description: Apply U^(2^k) controlled by a single qubit (building block for QPE).
+
+abstraction_level: low-level-circuit
+category: building-block
+
+sources:
+  - type: implementation-building-block
+    reference: standard QPE construction
+    note: ""
+
+automatability:
+  rating: medium
+  rationale: Requires a concrete controlled version of U.
+
+contract:
+  parameters:
+    - name: k
+      type: int
+      constraints: "k >= 0"
+    - name: U
+      type: unitary
+      constraints: "unitary to be powered"
+  quantum_registers:
+    - name: control
+      role: control
+      width: 1
+    - name: target
+      role: system
+      width: "depends on U"
+  precondition: "arbitrary"
+  postcondition: "U^(2^k) applied to target if control is |1>"
+  success_probability: "1"
+  formalization_level: informal
+  comment: ""
+
+relationships:
+  uses: []
+  refines: []
+  composed_of: []
+  alternative_to: []
+
+implementations:
+  - language: xtend
+    version: "2.x"
+    kind: inline
+    body: |
+      // Xtend blueprint: controlled-U^{2^k}
+      // Concrete U must be supplied (example uses a phase gate)
+      def generateControlledUnitaryPower(int k, String control, String target) '''
+        OPENQASM 3.0;
+        include "stdgates.inc";
+        qubit[1] «control»;
+        qubit[1] «target»;
+        // example: controlled phase of angle pi / 2^k
+        cp(pi / «1 << k») «control»[0], «target»[0];
+      '''
+    parameters_binding:
+      k: "power exponent"
+      U: "unitary (example: phase)"
+      control: "control qubit"
+      target: "target register"
+    notes: "Demonstrator for a phase gate. General U requires a controlled version of that unitary."
+  - language: openqasm
+    version: "3.0"
+    kind: file
+    body: "controlled-unitary-power.qasm"
+    parameters_binding:
+      k: "1"
+      U: "phase gate"
+      control: "c"
+      target: "t"
+    notes: "Runnable example: controlled-P(pi/2)"
+
+metadata:
+  created: 2026-11-26
+  version: "0.1"
+  status: draft
+  tags: ["building-block", "qpe"]

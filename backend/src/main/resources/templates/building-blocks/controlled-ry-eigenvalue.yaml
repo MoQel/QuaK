@@ -1,0 +1,74 @@
+namespace: uqtf
+id: uqtf.building-block.controlled-ry-eigenvalue
+aliases: ["eigenvalue rotation", "HHL rotation"]
+title: Controlled RY from Eigenvalue
+description: Apply an Ry rotation whose angle depends on a classical eigenvalue estimate (HHL-style).
+
+abstraction_level: low-level-circuit
+category: building-block
+
+sources:
+  - type: implementation-building-block
+    reference: HHL controlled rotation
+    note: "demonstrator; real version needs classical control or approximation"
+
+automatability:
+  rating: medium
+  rationale: Requires mapping from phase register to angle.
+
+contract:
+  parameters:
+    - name: C
+      type: float
+      constraints: "normalization"
+  quantum_registers:
+    - name: phase
+      role: eigenvalue-register
+      width: "t"
+    - name: ancilla
+      role: ancilla
+      width: 1
+  precondition: "phase holds eigenvalue estimate"
+  postcondition: "ancilla rotated by arcsin(C/lambda)"
+  success_probability: "1"
+  formalization_level: informal
+  comment: ""
+
+relationships:
+  uses: []
+  refines: []
+  composed_of: []
+  alternative_to: []
+
+implementations:
+  - language: xtend
+    version: "2.x"
+    kind: inline
+    body: |
+      // Xtend blueprint: controlled Ry from eigenvalue (simplified demonstrator)
+      def generateControlledRyEigenvalue(double angle, String ancilla) '''
+        OPENQASM 3.0;
+        include "stdgates.inc";
+        qubit[1] «ancilla»;
+        // In a full version the angle is computed from the phase register
+        ry(«angle») «ancilla»[0];
+      '''
+    parameters_binding:
+      C: "normalization constant"
+      phase: "eigenvalue register"
+      ancilla: "target ancilla"
+    notes: "Simplified; full HHL needs a controlled rotation conditioned on the phase register."
+  - language: openqasm
+    version: "3.0"
+    kind: file
+    body: "controlled-ry-eigenvalue.qasm"
+    parameters_binding:
+      angle: "0.5"
+      ancilla: "a"
+    notes: "Runnable fixed-angle demonstrator"
+
+metadata:
+  created: 2026-12-10
+  version: "0.1"
+  status: draft
+  tags: ["building-block", "hhl"]

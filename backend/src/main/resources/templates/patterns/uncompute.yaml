@@ -1,0 +1,66 @@
+namespace: uqtf
+id: uqtf.reversibility.uncompute
+aliases: ["uncompute", "inverse subroutine"]
+title: Uncompute / Inverse Subroutine
+description: Reverse a reversible computation to clear workspace or disentangle auxiliary data.
+
+abstraction_level: low-level-circuit
+category: reversibility
+
+sources:
+  - type: catalogue
+    reference: Leymann (2019)
+    note: ""
+
+automatability:
+  rating: medium
+  rationale: Requires the inverse of a previously applied subroutine.
+
+contract:
+  parameters:
+    - name: subroutine_id
+      type: string
+      constraints: "namespaced template id"
+  quantum_registers:
+    - name: workspace
+      role: workspace
+      width: "depends"
+  precondition: "workspace holds intermediate result"
+  postcondition: "workspace returned to initial state"
+  success_probability: "1"
+  formalization_level: informal
+  comment: ""
+
+relationships:
+  uses: []
+  refines: []
+  composed_of: []
+  alternative_to: []
+
+implementations:
+  - language: xtend
+    version: "2.x"
+    kind: inline
+    body: |
+      // Xtend blueprint: uncompute (generic inverse)
+      def generateUncompute(String subroutineId, String workspace) '''
+        OPENQASM 3.0;
+        include "stdgates.inc";
+        // Inverse of «subroutineId» applied to «workspace»
+        // User must supply the concrete inverse circuit
+      '''
+    parameters_binding:
+      subroutine_id: "template to invert"
+    notes: "Generic helper. Concrete inverse depends on the subroutine."
+  - language: openqasm
+    version: "3.0"
+    kind: file
+    body: "uncompute.qasm"
+    parameters_binding: {}
+    notes: "Placeholder"
+
+metadata:
+  created: 2026-11-06
+  version: "0.1"
+  status: draft
+  tags: ["reversibility", "high-priority"]

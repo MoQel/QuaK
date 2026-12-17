@@ -1,0 +1,68 @@
+namespace: uqtf
+id: uqtf.qaoa.classical-optimizer
+aliases: ["objective estimation", "classical optimizer loop"]
+title: Objective Estimation and Classical Optimizer Loop
+description: Measure samples, estimate objective value and update variational parameters.
+
+abstraction_level: hybrid-pattern
+category: qaoa
+
+sources:
+  - type: paper
+    reference: Weigold et al. (2021) hybrid patterns
+    note: ""
+
+automatability:
+  rating: low
+  rationale: Hybrid classical-quantum loop; tool-dependent.
+
+contract:
+  parameters:
+    - name: shots
+      type: int
+      constraints: "number of measurements"
+  quantum_registers:
+    - name: q
+      role: problem-register
+      width: "n"
+  precondition: "prepared QAOA state"
+  postcondition: "updated parameters based on estimated cost"
+  success_probability: "1"
+  formalization_level: informal
+  comment: ""
+
+relationships:
+  uses:
+    - uqtf.measurement.output
+  refines: []
+  composed_of: []
+  alternative_to: []
+
+implementations:
+  - language: xtend
+    version: "2.x"
+    kind: inline
+    body: |
+      // Xtend blueprint: classical optimizer loop (hybrid)
+      def generateClassicalOptimizer(int shots, String registerName) '''
+        // Hybrid: measure then classical update
+        // Reference: uqtf.measurement.output
+        «generateMeasurement(registerName, 2)»
+        // classical: estimate cost and update parameters
+      '''
+    parameters_binding:
+      shots: "measurements"
+    notes: "Hybrid orchestration; quantum part delegates to measurement."
+  - language: openqasm
+    version: "3.0"
+    kind: file
+    body: "classical-optimizer.qasm"
+    parameters_binding:
+      shots: "100"
+    notes: "Measurement fragment only"
+
+metadata:
+  created: 2026-11-06
+  version: "0.1"
+  status: draft
+  tags: ["qaoa", "low-priority", "hybrid"]

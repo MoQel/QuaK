@@ -1,0 +1,77 @@
+namespace: uqtf
+id: uqtf.initialization.register
+aliases: ["register initialization", "prepare basis state"]
+title: Register Initialization
+description: Prepare a register in a specified computational basis state.
+
+abstraction_level: low-level-circuit
+category: initialization
+
+sources:
+  - type: catalogue
+    reference: Leymann (2019) / Quantum Computing Patterns Atlas
+    note: ""
+
+automatability:
+  rating: high
+  rationale: Direct initialization gates or reset.
+
+contract:
+  parameters:
+    - name: n
+      type: int
+      constraints: "n >= 1"
+    - name: target_state
+      type: string
+      constraints: "basis state bitstring"
+  quantum_registers:
+    - name: q
+      role: target-register
+      width: n
+  precondition: "arbitrary or undefined"
+  postcondition: "q in the specified basis state"
+  success_probability: "1"
+  formalization_level: informal
+  comment: ""
+
+relationships:
+  uses: []
+  refines: []
+  composed_of: []
+  alternative_to: []
+
+implementations:
+  - language: xtend
+    version: "2.x"
+    kind: inline
+    body: |
+      // Xtend blueprint: register initialization to a basis state
+      def generateRegisterInit(int n, String registerName, String bitstring) '''
+        OPENQASM 3.0;
+        include "stdgates.inc";
+        qubit[«n»] «registerName»;
+        reset «registerName»;
+        «FOR i : 0..<n»
+          «IF bitstring.charAt(i) == '1'»x «registerName»[«i»];«ENDIF»
+        «ENDFOR»
+      '''
+    parameters_binding:
+      n: "width"
+      target_state: "bitstring"
+      q: "register"
+    notes: "Self-contained."
+  - language: openqasm
+    version: "3.0"
+    kind: file
+    body: "register-initialization.qasm"
+    parameters_binding:
+      n: "2"
+      target_state: "10"
+      q: "q"
+    notes: "Runnable example preparing |10>"
+
+metadata:
+  created: 2026-11-06
+  version: "0.1"
+  status: draft
+  tags: ["initialization", "high-priority"]

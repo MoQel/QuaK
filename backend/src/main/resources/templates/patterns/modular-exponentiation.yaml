@@ -1,0 +1,80 @@
+namespace: uqtf
+id: uqtf.arithmetic.modular-exponentiation
+aliases: ["controlled modular exponentiation", "modexp"]
+title: Controlled Modular Multiplication / Exponentiation
+description: Implement reversible controlled operations for modular exponentiation (|x>|1> -> |x>|a^x mod N>).
+
+abstraction_level: algorithmic-building-block
+category: arithmetic
+
+sources:
+  - type: paper
+    reference: Shor (1994); Tomčala
+    note: "problem-specific building block"
+
+automatability:
+  rating: low
+  rationale: Efficient reversible modular arithmetic is non-trivial.
+
+contract:
+  parameters:
+    - name: a
+      type: int
+      constraints: "base"
+    - name: N
+      type: int
+      constraints: "modulus"
+  quantum_registers:
+    - name: x
+      role: exponent
+      width: "log"
+    - name: y
+      role: target
+      width: "log N"
+  precondition: "y in |1>"
+  postcondition: "y holds a^x mod N"
+  success_probability: "1"
+  formalization_level: informal
+  comment: ""
+
+relationships:
+  uses: []
+  refines: []
+  composed_of: []
+  alternative_to: []
+
+implementations:
+  - language: xtend
+    version: "2.x"
+    kind: inline
+    body: |
+      // Xtend blueprint: modular exponentiation (small demonstrator stub)
+      def generateModularExponentiation(int a, int N, String xReg, String yReg) '''
+        OPENQASM 3.0;
+        include "stdgates.inc";
+        // Full reversible modular exponentiation is non-trivial.
+        // Demonstrator: identity placeholder (replace with real circuit)
+        qubit[2] «xReg»;
+        qubit[2] «yReg»;
+        // TODO: controlled modular multiplications
+      '''
+    parameters_binding:
+      a: "base"
+      N: "modulus"
+      x: "exponent register"
+      y: "target register"
+    notes: "Stub only. Efficient reversible modexp is a large circuit; bounded demonstrator recommended."
+  - language: openqasm
+    version: "3.0"
+    kind: file
+    body: "modular-exponentiation.qasm"
+    parameters_binding:
+      a: "2"
+      N: "15"
+    notes: "Placeholder circuit"
+
+metadata:
+  created: 2026-11-06
+  version: "0.1"
+  status: draft
+  tags: ["arithmetic", "medium-priority"]

@@ -1,0 +1,76 @@
+namespace: uqtf
+id: uqtf.control.controlled-unitary
+aliases: ["controlled unitary", "controlled powers"]
+title: Controlled Unitary and Powers
+description: Apply U or U^(2^k) conditioned on a control register.
+
+abstraction_level: low-level-circuit
+category: control
+
+sources:
+  - type: paper
+    reference: Standard QPE constructions
+    note: "implementation building block"
+
+automatability:
+  rating: medium
+  rationale: Requires controlled version of U.
+
+contract:
+  parameters:
+    - name: k
+      type: int
+      constraints: "power exponent"
+    - name: U
+      type: unitary
+      constraints: ""
+  quantum_registers:
+    - name: control
+      role: control
+      width: 1
+    - name: target
+      role: system
+      width: "depends on U"
+  precondition: "arbitrary"
+  postcondition: "U^(2^k) applied if control is |1>"
+  success_probability: "1"
+  formalization_level: informal
+  comment: ""
+
+relationships:
+  uses: []
+  refines: []
+  composed_of: []
+  alternative_to: []
+
+implementations:
+  - language: xtend
+    version: "2.x"
+    kind: inline
+    body: |
+      // Xtend blueprint: controlled unitary (delegates to power building block)
+      def generateControlledUnitary(int k, String control, String target) '''
+        // Reference: uqtf.building-block.controlled-unitary-power
+        «generateControlledUnitaryPower(k, control, target)»
+      '''
+    parameters_binding:
+      k: "exponent"
+      U: "unitary"
+      control: "control"
+      target: "target"
+    notes: "Delegates to the controlled-unitary-power building block."
+  - language: openqasm
+    version: "3.0"
+    kind: file
+    body: "controlled-unitary.qasm"
+    parameters_binding:
+      k: "1"
+      control: "c"
+      target: "t"
+    notes: "Same as controlled-unitary-power example"
+
+metadata:
+  created: 2026-11-06
+  version: "0.1"
+  status: draft
+  tags: ["control", "high-priority"]

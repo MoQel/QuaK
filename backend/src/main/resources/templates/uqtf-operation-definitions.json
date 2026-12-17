@@ -1,0 +1,174 @@
+[
+  {
+    "id": "phase-flip-zero",
+    "name": "Phase Flip on Zero",
+    "symbol": "P0",
+    "category": "Building Block",
+    "description": "Applies a phase of -1 to the all-zero basis state.",
+    "qubitCount": 0,
+    "parameters": ["n"],
+    "inspectorInfo": {
+      "operatorDefinition": "X^{\\otimes n} \\cdot C^{n-1}Z \\cdot X^{\\otimes n}",
+      "truthTable": [
+        { "input": "|0...0⟩", "output": "-|0...0⟩" },
+        { "input": "other basis states", "output": "unchanged" }
+      ],
+      "matrix": {
+        "display": "\\mathrm{diag}(-1, 1, 1, \\ldots, 1)",
+        "rows": 0,
+        "cols": 0,
+        "computable": []
+      }
+    }
+  },
+  {
+    "id": "boolean-oracle",
+    "name": "Boolean Oracle",
+    "symbol": "O_f",
+    "category": "Building Block",
+    "description": "Phase oracle for a concrete Boolean function (demonstrator: single marked state).",
+    "qubitCount": 0,
+    "parameters": ["n", "marked"],
+    "inspectorInfo": {
+      "operatorDefinition": "O_f |x⟩ = (-1)^{f(x)} |x⟩",
+      "truthTable": [
+        { "input": "marked basis state", "output": "phase flipped" },
+        { "input": "other basis states", "output": "unchanged" }
+      ],
+      "matrix": {
+        "display": "\\mathrm{diag}((-1)^{f(x)})",
+        "rows": 0,
+        "cols": 0,
+        "computable": []
+      }
+    }
+  },
+  {
+    "id": "controlled-unitary-power",
+    "name": "Controlled Unitary Power",
+    "symbol": "c-U^{2^k}",
+    "category": "Building Block",
+    "description": "Applies U^(2^k) controlled by a single qubit.",
+    "qubitCount": 0,
+    "parameters": ["k", "U"],
+    "inspectorInfo": {
+      "operatorDefinition": "|0⟩⟨0| ⊗ I + |1⟩⟨1| ⊗ U^{2^k}",
+      "truthTable": [
+        { "input": "|0⟩|ψ⟩", "output": "|0⟩|ψ⟩" },
+        { "input": "|1⟩|ψ⟩", "output": "|1⟩ U^{2^k}|ψ⟩" }
+      ],
+      "matrix": {
+        "display": "\\begin{pmatrix} I & 0 \\\\ 0 & U^{2^k} \\end{pmatrix}",
+        "rows": 0,
+        "cols": 0,
+        "computable": []
+      }
+    }
+  },
+  {
+    "id": "uniform-superposition",
+    "name": "Uniform Superposition",
+    "symbol": "H⊗n",
+    "category": "State Preparation",
+    "description": "Prepares the uniform superposition |+⟩^n from |0⟩^n.",
+    "qubitCount": 0,
+    "parameters": ["n"],
+    "inspectorInfo": {
+      "operatorDefinition": "H^{\\otimes n}",
+      "truthTable": [
+        { "input": "|0⟩^n", "output": "|+⟩^n = \\frac{1}{\\sqrt{2^n}} \\sum_x |x⟩" }
+      ],
+      "matrix": {
+        "display": "H^{\\otimes n}",
+        "rows": 0,
+        "cols": 0,
+        "computable": []
+      }
+    }
+  },
+  {
+    "id": "phase-oracle",
+    "name": "Phase Oracle",
+    "symbol": "O_f",
+    "category": "Oracle",
+    "description": "Applies a phase flip to basis states where f evaluates to 1.",
+    "qubitCount": 0,
+    "parameters": ["n", "f"],
+    "inspectorInfo": {
+      "operatorDefinition": "O_f |x⟩ = (-1)^{f(x)} |x⟩",
+      "truthTable": [
+        { "input": "|x⟩ with f(x)=0", "output": "|x⟩" },
+        { "input": "|x⟩ with f(x)=1", "output": "-|x⟩" }
+      ],
+      "matrix": {
+        "display": "\\mathrm{diag}((-1)^{f(x)})",
+        "rows": 0,
+        "cols": 0,
+        "computable": []
+      }
+    }
+  },
+  {
+    "id": "diffusion",
+    "name": "Diffusion Operator",
+    "symbol": "D",
+    "category": "Amplification",
+    "description": "Reflection about the uniform superposition.",
+    "qubitCount": 0,
+    "parameters": ["n"],
+    "inspectorInfo": {
+      "operatorDefinition": "D = 2|+⟩⟨+| - I",
+      "truthTable": [
+        { "input": "arbitrary state", "output": "reflected about |+⟩^n" }
+      ],
+      "matrix": {
+        "display": "2|+^n⟩⟨+^n| - I",
+        "rows": 0,
+        "cols": 0,
+        "computable": []
+      }
+    }
+  },
+  {
+    "id": "qpe",
+    "name": "Quantum Phase Estimation",
+    "symbol": "QPE",
+    "category": "Phase Estimation",
+    "description": "Estimates the eigenphase of a unitary U.",
+    "qubitCount": 0,
+    "parameters": ["t", "U"],
+    "inspectorInfo": {
+      "operatorDefinition": "\\mathrm{QPE}(U)",
+      "truthTable": [
+        { "input": "|0⟩^t |ψ⟩", "output": "|φ̃⟩ |ψ⟩" }
+      ],
+      "matrix": {
+        "display": "\\text{composite}",
+        "rows": 0,
+        "cols": 0,
+        "computable": []
+      }
+    }
+  },
+  {
+    "id": "grover",
+    "name": "Grover Search",
+    "symbol": "G",
+    "category": "Search",
+    "description": "Amplitude amplification search.",
+    "qubitCount": 0,
+    "parameters": ["n", "f", "iterations"],
+    "inspectorInfo": {
+      "operatorDefinition": "G = D \\cdot O_f",
+      "truthTable": [
+        { "input": "|0⟩^n", "output": "high probability of measuring a marked solution" }
+      ],
+      "matrix": {
+        "display": "(D O_f)^k H^{\\otimes n}",
+        "rows": 0,
+        "cols": 0,
+        "computable": []
+      }
+    }
+  }
+]

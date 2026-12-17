@@ -1,0 +1,91 @@
+namespace: uqtf
+id: uqtf.phase-estimation.qpe
+aliases: ["quantum phase estimation", "QPE"]
+title: Quantum Phase Estimation
+description: Estimate a phase associated with a unitary eigenvalue.
+
+abstraction_level: algorithmic-building-block
+category: phase-estimation
+
+sources:
+  - type: catalogue
+    reference: Quantum Computing Patterns Atlas
+    note: ""
+
+automatability:
+  rating: medium
+  rationale: Requires controlled powers and inverse QFT.
+
+contract:
+  parameters:
+    - name: t
+      type: int
+      constraints: "precision qubits"
+    - name: U
+      type: unitary
+      constraints: "unitary on system"
+  quantum_registers:
+    - name: phase
+      role: phase-register
+      width: t
+    - name: system
+      role: system-register
+      width: "depends on U"
+  precondition: "phase in |0>^t, system in eigenstate"
+  postcondition: "phase holds binary approximation of eigenvalue phase"
+  success_probability: "high"
+  formalization_level: projector
+  comment: ""
+
+relationships:
+  uses:
+    - uqtf.state-preparation.uniform-superposition
+    - uqtf.building-block.controlled-unitary-power
+    - uqtf.basis-change.qft
+  refines: []
+  composed_of: []
+  alternative_to: []
+
+implementations:
+  - language: xtend
+    version: "2.x"
+    kind: inline
+    body: |
+      // Xtend blueprint: structure of quantum phase estimation
+      def generateQPE(int t, String phaseReg, String systemReg, String unitaryName) '''
+        OPENQASM 3.0;
+        include "stdgates.inc";
+        qubit[«t»] «phaseReg»;
+        // system register declared by caller
+        // 1. Uniform superposition on phase register
+        «generateUniformSuperposition(t, phaseReg)»
+        // 2. Controlled-U^{2^k}
+        «FOR k : 0..<t»
+          // Reference: uqtf.building-block.controlled-unitary-power
+          «generateControlledUnitaryPower(k, phaseReg, systemReg)»
+        «ENDFOR»
+        // 3. Inverse QFT on phase register (derived from QFT template)
+        // applyInverseQFT(«phaseReg», «t»)
+      '''
+    parameters_binding:
+      t: "precision qubits"
+      U: "unitary name"
+      phase: "phase register"
+      system: "system register"
+    notes: "Now references controlled-unitary-power. Inverse QFT remains a derived step."
+  - language: openqasm
+    version: "3.0"
+    kind: file
+    body: "qpe.qasm"
+    parameters_binding:
+      t: "2"
+      U: "phase gate"
+      phase: "phase_reg"
+      system: "system"
+    notes: "Minimal runnable demonstrator. Register renamed to phase_reg to avoid clash with the built-in phase gate."
+
+metadata:
+  created: 2026-11-06
+  version: "0.1"
+  status: draft
+  tags: ["phase-estimation", "high-priority"]

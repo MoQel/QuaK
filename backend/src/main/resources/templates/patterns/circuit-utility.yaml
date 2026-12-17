@@ -1,0 +1,68 @@
+namespace: uqtf
+id: uqtf.utility.circuit-construction
+aliases: ["circuit construction utility"]
+title: Circuit Construction Utility
+description: Reusable helper that composes or creates a circuit block.
+
+abstraction_level: low-level-circuit
+category: utility
+
+sources:
+  - type: empirical
+    reference: Ramalho et al. (2026)
+    note: "high-frequency category"
+
+automatability:
+  rating: high
+  rationale: Structural composition.
+
+contract:
+  parameters:
+    - name: blocks
+      type: list
+      constraints: "list of template ids"
+  quantum_registers:
+    - name: q
+      role: target
+      width: "n"
+  precondition: ""
+  postcondition: "composed circuit applied"
+  success_probability: "1"
+  formalization_level: informal
+  comment: ""
+
+relationships:
+  uses: []
+  refines: []
+  composed_of: []
+  alternative_to: []
+
+implementations:
+  - language: xtend
+    version: "2.x"
+    kind: inline
+    body: |
+      // Xtend blueprint: circuit construction utility
+      def generateCircuitUtility(java.util.List<String> blockIds, String registerName) '''
+        OPENQASM 3.0;
+        include "stdgates.inc";
+        qubit[2] «registerName»;
+        «FOR block : blockIds»
+          // apply «block»
+        «ENDFOR»
+      '''
+    parameters_binding:
+      blocks: "list of template ids"
+    notes: "Structural composition helper."
+  - language: openqasm
+    version: "3.0"
+    kind: file
+    body: "circuit-utility.qasm"
+    parameters_binding: {}
+    notes: "Empty composition example"
+
+metadata:
+  created: 2026-11-06
+  version: "0.1"
+  status: draft
+  tags: ["utility", "high-priority"]

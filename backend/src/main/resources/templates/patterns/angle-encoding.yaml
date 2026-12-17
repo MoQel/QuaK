@@ -1,0 +1,69 @@
+namespace: uqtf
+id: uqtf.encoding.angle
+aliases: ["angle encoding"]
+title: Angle Encoding
+description: Encode classical values into rotation angles on qubits.
+
+abstraction_level: low-level-circuit
+category: encoding
+
+sources:
+  - type: paper
+    reference: Weigold et al. (2020/2021)
+    note: ""
+
+automatability:
+  rating: high
+  rationale: Single rotation once angle is known.
+
+contract:
+  parameters:
+    - name: x
+      type: float
+      constraints: "real value"
+  quantum_registers:
+    - name: q
+      role: data-qubit
+      width: 1
+  precondition: "q in |0>"
+  postcondition: "q in cos(x)|0> + sin(x)|1>"
+  success_probability: "1"
+  formalization_level: projector
+  comment: ""
+
+relationships:
+  uses: []
+  refines: []
+  composed_of: []
+  alternative_to: []
+
+implementations:
+  - language: xtend
+    version: "2.x"
+    kind: inline
+    body: |
+      // Xtend blueprint: angle encoding
+      def generateAngleEncoding(double x, String qubitName) '''
+        OPENQASM 3.0;
+        include "stdgates.inc";
+        qubit[1] «qubitName»;
+        ry(«2 * x») «qubitName»[0];
+      '''
+    parameters_binding:
+      x: "classical value"
+      q: "target qubit"
+    notes: "Self-contained."
+  - language: openqasm
+    version: "3.0"
+    kind: file
+    body: "angle-encoding.qasm"
+    parameters_binding:
+      x: "0.5"
+      q: "q"
+    notes: "Runnable example"
+
+metadata:
+  created: 2026-11-06
+  version: "0.1"
+  status: draft
+  tags: ["encoding", "high-priority"]

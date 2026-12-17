@@ -1,0 +1,67 @@
+namespace: uqtf
+id: uqtf.entanglement.creation
+aliases: ["entanglement creation", "Bell pair"]
+title: Entanglement Creation
+description: Create correlations between qubits using gates such as CNOT.
+
+abstraction_level: low-level-circuit
+category: entanglement
+
+sources:
+  - type: catalogue
+    reference: Leymann (2019)
+    note: ""
+
+automatability:
+  rating: high
+  rationale: Standard two-qubit gates.
+
+contract:
+  parameters: []
+  quantum_registers:
+    - name: q0
+      role: control
+      width: 1
+    - name: q1
+      role: target
+      width: 1
+  precondition: "q0,q1 in |00>"
+  postcondition: "maximally entangled state"
+  success_probability: "1"
+  formalization_level: projector
+  comment: ""
+
+relationships:
+  uses: []
+  refines: []
+  composed_of: []
+  alternative_to: []
+
+implementations:
+  - language: xtend
+    version: "2.x"
+    kind: inline
+    body: |
+      // Xtend blueprint: Bell state
+      def generateEntanglement(String q0, String q1) '''
+        OPENQASM 3.0;
+        include "stdgates.inc";
+        qubit[1] «q0»;
+        qubit[1] «q1»;
+        h «q0»[0];
+        cx «q0»[0], «q1»[0];
+      '''
+    parameters_binding: {}
+    notes: "Self-contained Bell pair."
+  - language: openqasm
+    version: "3.0"
+    kind: file
+    body: "entanglement-creation.qasm"
+    parameters_binding: {}
+    notes: "Runnable Bell state"
+
+metadata:
+  created: 2026-11-06
+  version: "0.1"
+  status: draft
+  tags: ["entanglement", "high-priority"]

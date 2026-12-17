@@ -1,0 +1,73 @@
+namespace: uqtf
+id: uqtf.hhl.controlled-rotation
+aliases: ["controlled rotation", "eigenvalue transform"]
+title: Controlled Rotation / Eigenvalue Transform
+description: Apply a rotation parameterized by estimated eigenvalue information (HHL).
+
+abstraction_level: algorithmic-building-block
+category: hhl
+
+sources:
+  - type: paper
+    reference: Harrow, Hassidim, Lloyd (2009)
+    note: "algorithm-specific building block"
+
+automatability:
+  rating: medium
+  rationale: Depends on eigenvalue register encoding.
+
+contract:
+  parameters:
+    - name: C
+      type: float
+      constraints: "normalization constant"
+  quantum_registers:
+    - name: phase
+      role: eigenvalue-register
+      width: "t"
+    - name: ancilla
+      role: ancilla
+      width: 1
+  precondition: "phase holds eigenvalue estimate"
+  postcondition: "ancilla rotated by arcsin(C / lambda)"
+  success_probability: "1"
+  formalization_level: informal
+  comment: ""
+
+relationships:
+  uses:
+    - uqtf.building-block.controlled-ry-eigenvalue
+  refines: []
+  composed_of:
+    - uqtf.building-block.controlled-ry-eigenvalue
+  alternative_to: []
+
+implementations:
+  - language: xtend
+    version: "2.x"
+    kind: inline
+    body: |
+      // Xtend blueprint: delegates to controlled-ry-eigenvalue building block
+      def generateControlledRotation(double angle, String ancilla) '''
+        // Reference: uqtf.building-block.controlled-ry-eigenvalue
+        «generateControlledRyEigenvalue(angle, ancilla)»
+      '''
+    parameters_binding:
+      C: "normalization"
+      phase: "eigenvalue register"
+      ancilla: "ancilla"
+    notes: "Simplified demonstrator. Full HHL conditions the rotation on the phase register."
+  - language: openqasm
+    version: "3.0"
+    kind: file
+    body: "controlled-rotation.qasm"
+    parameters_binding:
+      angle: "0.5"
+      ancilla: "a"
+    notes: "Runnable fixed-angle example"
+
+metadata:
+  created: 2026-11-06
+  version: "0.1"
+  status: draft
+  tags: ["hhl", "high-priority"]

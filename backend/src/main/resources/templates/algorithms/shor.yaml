@@ -1,0 +1,101 @@
+namespace: uqtf
+id: uqtf.algorithm.shor
+aliases: ["Shor algorithm", "order finding"]
+title: Shor’s Algorithm
+description: Quantum period finding. Composition of modular exponentiation and QPE.
+
+abstraction_level: algorithmic-building-block
+category: algorithm
+
+sources:
+  - type: paper
+    reference: Shor (1994)
+    note: ""
+
+automatability:
+  rating: low
+  rationale: Requires efficient modular exponentiation.
+
+contract:
+  parameters:
+    - name: a
+      type: int
+      constraints: "base"
+    - name: N
+      type: int
+      constraints: "modulus"
+    - name: t
+      type: int
+      constraints: "precision qubits"
+  quantum_registers:
+    - name: x
+      role: exponent
+      width: "2 * log N"
+    - name: y
+      role: target
+      width: "log N"
+  precondition: "x in uniform superposition, y in |1>"
+  postcondition: "x holds period information after QPE"
+  success_probability: "high"
+  formalization_level: informal
+  comment: ""
+
+relationships:
+  uses:
+    - uqtf.state-preparation.uniform-superposition
+    - uqtf.arithmetic.modular-exponentiation
+    - uqtf.phase-estimation.qpe
+  refines: []
+  composed_of:
+    - uqtf.state-preparation.uniform-superposition
+    - uqtf.arithmetic.modular-exponentiation
+    - uqtf.phase-estimation.qpe
+  alternative_to: []
+
+implementations:
+  - language: xtend
+    version: "2.x"
+    kind: inline
+    body: |
+      // Xtend blueprint: Shor composition
+      def generateShor(int a, int N, int t, String xReg, String yReg) '''
+        OPENQASM 3.0;
+        include "stdgates.inc";
+        qubit[«t»] «xReg»;
+        qubit[2] «yReg»;   // small demonstrator width
+
+        // Reference: uqtf.state-preparation.uniform-superposition
+        «generateUniformSuperposition(t, xReg)»
+
+        // Reference: uqtf.arithmetic.modular-exponentiation
+        «generateModularExponentiation(a, N, xReg, yReg)»
+
+        // Reference: uqtf.phase-estimation.qpe (on the modular-exp unitary)
+        «generateQPE(t, xReg, yReg, "modexp")»
+
+        // inverse QFT already inside QPE
+      '''
+    parameters_binding:
+      a: "base"
+      N: "modulus"
+      t: "precision"
+      x: "exponent register"
+      y: "target register"
+    notes: "Composition example. Modular exponentiation is still a stub. Concrete demonstrator in shor.qasm."
+  - language: openqasm
+    version: "3.0"
+    kind: file
+    body: "shor.qasm"
+    parameters_binding:
+      a: "2"
+      N: "15"
+      t: "2"
+      x: "x"
+      y: "y"
+    notes: "Minimal slice with uniform + placeholder modexp + QPE fragment"
+
+metadata:
+  created: 2026-12-10
+  version: "0.1"
+  status: draft
+  tags: ["algorithm", "shor", "composition"]

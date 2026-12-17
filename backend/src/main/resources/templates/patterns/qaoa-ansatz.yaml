@@ -1,0 +1,91 @@
+namespace: uqtf
+id: uqtf.qaoa.alternating-ansatz
+aliases: ["QAOA ansatz", "alternating operator ansatz"]
+title: Alternating QAOA Ansatz
+description: Compose p cost and mixer layers with parameters gamma_i and beta_i.
+
+abstraction_level: hybrid-pattern
+category: qaoa
+
+sources:
+  - type: paper
+    reference: Farhi et al. (2014); Weigold et al. hybrid patterns
+    note: ""
+
+automatability:
+  rating: medium
+  rationale: Composition of cost and mixer; classical loop separate.
+
+contract:
+  parameters:
+    - name: p
+      type: int
+      constraints: "number of layers"
+    - name: gammas
+      type: list
+      constraints: "length p"
+    - name: betas
+      type: list
+      constraints: "length p"
+  quantum_registers:
+    - name: q
+      role: problem-register
+      width: "n"
+  precondition: "uniform superposition"
+  postcondition: "QAOA state after p layers"
+  success_probability: "1"
+  formalization_level: informal
+  comment: ""
+
+relationships:
+  uses:
+    - uqtf.state-preparation.uniform-superposition
+    - uqtf.qaoa.cost-hamiltonian
+    - uqtf.qaoa.mixer
+  refines: []
+  composed_of:
+    - uqtf.qaoa.cost-hamiltonian
+    - uqtf.qaoa.mixer
+  alternative_to: []
+
+implementations:
+  - language: xtend
+    version: "2.x"
+    kind: inline
+    body: |
+      // Xtend blueprint: QAOA ansatz composition
+      def generateQAOAAnsatz(int n, int p, String registerName) '''
+        OPENQASM 3.0;
+        include "stdgates.inc";
+        qubit[«n»] «registerName»;
+        // Reference: uqtf.state-preparation.uniform-superposition
+        «generateUniformSuperposition(n, registerName)»
+        «FOR layer : 1..p»
+          // Reference: uqtf.qaoa.cost-hamiltonian
+          «generateCostHamiltonian(0.5, registerName, n)»
+          // Reference: uqtf.qaoa.mixer
+          «generateMixer(n, 0.5, registerName)»
+        «ENDFOR»
+      '''
+    parameters_binding:
+      n: "width"
+      p: "layers"
+      gammas: "parameters"
+      betas: "parameters"
+      q: "register"
+    notes: "Composition example using fixed parameters for the demonstrator."
+  - language: openqasm
+    version: "3.0"
+    kind: file
+    body: "qaoa-ansatz.qasm"
+    parameters_binding:
+      n: "2"
+      p: "1"
+      q: "q"
+    notes: "Runnable 1-layer demonstrator"
+
+metadata:
+  created: 2026-11-06
+  version: "0.1"
+  status: draft
+  tags: ["qaoa", "low-priority"]

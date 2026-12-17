@@ -1,0 +1,98 @@
+namespace: uqtf
+id: uqtf.basis-change.qft
+aliases: ["Quantum Fourier Transform", "QFT", "inverse QFT"]
+title: QFT / Inverse QFT
+description: Transform between computational and Fourier bases.
+
+abstraction_level: algorithmic-building-block
+category: basis-change
+
+sources:
+  - type: catalogue
+    reference: Quantum Computing Patterns Atlas (Basis Change)
+    note: ""
+
+automatability:
+  rating: high
+  rationale: Standard circuit.
+
+contract:
+  parameters:
+    - name: n
+      type: int
+      constraints: "n >= 1"
+    - name: inverse
+      type: bool
+      constraints: "false for QFT, true for inverse"
+  quantum_registers:
+    - name: q
+      role: target-register
+      width: n
+  precondition: "arbitrary state on q"
+  postcondition: "Fourier-transformed (or inverse) state"
+  success_probability: "1"
+  formalization_level: projector
+  comment: ""
+
+relationships:
+  uses:
+    - uqtf.building-block.qft-phases
+  refines: []
+  composed_of:
+    - uqtf.building-block.qft-phases
+  alternative_to: []
+
+implementations:
+  - language: xtend
+    version: "2.x"
+    kind: inline
+    body: |
+      // Xtend blueprint for QFT (inverse derived by reversing and conjugating)
+      def generateQFT(int n, String registerName, boolean inverse) '''
+        OPENQASM 3.0;
+        include "stdgates.inc";
+        qubit[«n»] «registerName»;
+        «IF !inverse»
+          «FOR i : 0..<n»
+            h «registerName»[«i»];
+            «FOR j : (i+1)..<n»
+              cp(pi / «1 << (j-i)») «registerName»[«j»], «registerName»[«i»];
+            «ENDFOR»
+          «ENDFOR»
+          // bit reversal swaps
+          «FOR i : 0..<(n/2)»
+            swap «registerName»[«i»], «registerName»[«n-1-i»];
+          «ENDFOR»
+        «ELSE»
+          // inverse = reverse order + conjugate phases + Hadamards
+          «FOR i : 0..<(n/2)»
+            swap «registerName»[«i»], «registerName»[«n-1-i»];
+          «ENDFOR»
+          «FOR i : (n-1).downto(0)»
+            «FOR j : (i+1)..<n»
+              cp(-pi / «1 << (j-i)») «registerName»[«j»], «registerName»[«i»];
+            «ENDFOR»
+            h «registerName»[«i»];
+          «ENDFOR»
+        «ENDIF»
+      '''
+    parameters_binding:
+      n: "width"
+      inverse: "direction"
+      q: "register"
+    notes: "References the phase ladder conceptually; full circuit inlined for a self-contained generator. Inverse QFT is the adjoint."
+  - language: openqasm
+    version: "3.0"
+    kind: file
+    body: "qft.qasm"
+    parameters_binding:
+      n: "3"
+      inverse: "false"
+      q: "q"
+    notes: "Runnable n=3 QFT"
+
+metadata:
+  created: 2026-11-06
+  version: "0.1"
+  status: draft
+  tags: ["basis-change", "high-priority"]

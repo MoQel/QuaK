@@ -1,0 +1,88 @@
+namespace: uqtf
+id: uqtf.building-block.boolean-oracle
+aliases: ["concrete phase oracle", "marking circuit"]
+title: Boolean Oracle (concrete)
+description: Turns a concrete Boolean function into a phase-oracle circuit. Demonstrator for a single marked state.
+
+abstraction_level: low-level-circuit
+category: building-block
+
+sources:
+  - type: implementation-building-block
+    reference: standard phase oracle construction
+    note: "instance of the phase-oracle pattern"
+
+automatability:
+  rating: medium
+  rationale: Depends on the concrete function; single marked state is straightforward.
+
+contract:
+  parameters:
+    - name: n
+      type: int
+      constraints: "n >= 1"
+    - name: marked
+      type: string
+      constraints: "bitstring of length n"
+  quantum_registers:
+    - name: q
+      role: search-register
+      width: n
+  precondition: "arbitrary state"
+  postcondition: "phase of the marked basis state flipped"
+  success_probability: "1"
+  formalization_level: projector
+  comment: ""
+
+relationships:
+  uses: []
+  refines:
+    - uqtf.oracle.phase-oracle
+  composed_of: []
+  alternative_to: []
+
+implementations:
+  - language: xtend
+    version: "2.x"
+    kind: inline
+    body: |
+      // Xtend blueprint: phase oracle for a single marked basis state
+      def generateBooleanOracle(int n, String registerName, String marked) '''
+        OPENQASM 3.0;
+        include "stdgates.inc";
+        qubit[«n»] «registerName»;
+        «FOR i : 0..<n»
+          «IF marked.charAt(i) == '0'»x «registerName»[«i»];«ENDIF»
+        «ENDFOR»
+        // multi-controlled Z (n=2 → cz; n=3 → ccz, etc.)
+        «IF n == 2»
+          cz «registerName»[0], «registerName»[1];
+        «ELSEIF n == 3»
+          // ccz «registerName»[0], «registerName»[1], «registerName»[2];
+        «ELSE»
+          // TODO: general multi-controlled Z
+        «ENDIF»
+        «FOR i : 0..<n»
+          «IF marked.charAt(i) == '0'»x «registerName»[«i»];«ENDIF»
+        «ENDFOR»
+      '''
+    parameters_binding:
+      n: "width"
+      marked: "bitstring of the marked state"
+      q: "register"
+    notes: "Complete for n=2. Higher n needs multi-controlled Z."
+  - language: openqasm
+    version: "3.0"
+    kind: file
+    body: "boolean-oracle.qasm"
+    parameters_binding:
+      n: "2"
+      marked: "11"
+      q: "q"
+    notes: "Runnable demonstrator marking |11>"
+
+metadata:
+  created: 2026-11-26
+  version: "0.1"
+  status: draft
+  tags: ["building-block", "oracle"]

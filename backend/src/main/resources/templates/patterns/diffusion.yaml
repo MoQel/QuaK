@@ -1,0 +1,84 @@
+namespace: uqtf
+id: uqtf.amplification.diffusion
+aliases: ["diffuser", "amplitude amplification", "inversion about mean"]
+title: Amplitude Amplification / Diffusion
+description: Increase the probability weight of marked states by reflection about the uniform superposition.
+
+abstraction_level: algorithmic-building-block
+category: amplification
+
+sources:
+  - type: paper
+    reference: Grover (1996)
+    note: ""
+  - type: catalogue
+    reference: Leymann (2019)
+    note: ""
+
+automatability:
+  rating: medium
+  rationale: Standard once uniform superposition is available.
+
+contract:
+  parameters:
+    - name: n
+      type: int
+      constraints: "n >= 1"
+  quantum_registers:
+    - name: q
+      role: search-register
+      width: n
+  precondition: "arbitrary state on q"
+  postcondition: "state reflected about the uniform superposition"
+  success_probability: "1"
+  formalization_level: projector
+  comment: ""
+
+relationships:
+  uses:
+    - uqtf.state-preparation.uniform-superposition
+    - uqtf.building-block.phase-flip-zero
+  refines: []
+  composed_of:
+    - uqtf.state-preparation.uniform-superposition
+    - uqtf.building-block.phase-flip-zero
+  alternative_to: []
+
+implementations:
+  - language: xtend
+    version: "2.x"
+    kind: inline
+    body: |
+      // Xtend blueprint for diffusion operator
+      def generateDiffusion(int n, String registerName) '''
+        OPENQASM 3.0;
+        include "stdgates.inc";
+        qubit[«n»] «registerName»;
+
+        // Reference: uqtf.state-preparation.uniform-superposition
+        «generateUniformSuperposition(n, registerName)»
+
+        // Reference: uqtf.building-block.phase-flip-zero
+        «generatePhaseFlipZero(n, registerName)»
+
+        // Reference again
+        «generateUniformSuperposition(n, registerName)»
+      '''
+    parameters_binding:
+      n: "register width"
+      q: "target register name"
+    notes: "References uniform-superposition. Concrete OpenQASM in diffusion.qasm."
+  - language: openqasm
+    version: "3.0"
+    kind: file
+    body: "diffusion.qasm"
+    parameters_binding:
+      n: "2 (demonstrator)"
+      q: "q"
+    notes: "Runnable n=2 example"
+
+metadata:
+  created: 2026-11-06
+  version: "0.1"
+  status: draft
+  tags: ["amplification", "high-priority"]

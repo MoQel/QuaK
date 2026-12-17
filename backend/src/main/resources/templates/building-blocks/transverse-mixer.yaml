@@ -1,0 +1,76 @@
+namespace: uqtf
+id: uqtf.building-block.transverse-mixer
+aliases: ["Rx mixer", "transverse field mixer"]
+title: Transverse-Field Mixer
+description: Layer of Rx rotations used as the standard QAOA mixer.
+
+abstraction_level: low-level-circuit
+category: building-block
+
+sources:
+  - type: implementation-building-block
+    reference: Farhi et al. QAOA
+    note: "standard mixer"
+
+automatability:
+  rating: high
+  rationale: Uniform Rx layer.
+
+contract:
+  parameters:
+    - name: n
+      type: int
+      constraints: "n >= 1"
+    - name: beta
+      type: float
+      constraints: "variational angle"
+  quantum_registers:
+    - name: q
+      role: problem-register
+      width: n
+  precondition: "arbitrary"
+  postcondition: "Rx(2*beta) applied to every qubit"
+  success_probability: "1"
+  formalization_level: informal
+  comment: ""
+
+relationships:
+  uses: []
+  refines: []
+  composed_of: []
+  alternative_to: []
+
+implementations:
+  - language: xtend
+    version: "2.x"
+    kind: inline
+    body: |
+      // Xtend blueprint: transverse-field mixer
+      def generateTransverseMixer(int n, double beta, String registerName) '''
+        OPENQASM 3.0;
+        include "stdgates.inc";
+        qubit[«n»] «registerName»;
+        «FOR i : 0..<n»
+          rx(«2 * beta») «registerName»[«i»];
+        «ENDFOR»
+      '''
+    parameters_binding:
+      n: "width"
+      beta: "variational parameter"
+      q: "register"
+    notes: "Standard mixer for QAOA."
+  - language: openqasm
+    version: "3.0"
+    kind: file
+    body: "transverse-mixer.qasm"
+    parameters_binding:
+      n: "2"
+      beta: "0.5"
+      q: "q"
+    notes: "Runnable n=2 example"
+
+metadata:
+  created: 2026-12-10
+  version: "0.1"
+  status: draft
+  tags: ["building-block", "qaoa"]

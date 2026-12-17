@@ -1,0 +1,67 @@
+namespace: uqtf
+id: uqtf.error.readout-mitigation
+aliases: ["readout error mitigation", "gate error mitigation"]
+title: Readout / Gate Error Mitigation
+description: Mitigate noise in measurements or gates.
+
+abstraction_level: algorithmic-building-block
+category: error-handling
+
+sources:
+  - type: paper
+    reference: Beisel et al. (2022)
+    note: ""
+
+automatability:
+  rating: medium
+  rationale: Backend-dependent calibration.
+
+contract:
+  parameters:
+    - name: method
+      type: string
+      constraints: "readout or gate"
+  quantum_registers:
+    - name: q
+      role: target
+      width: "n"
+  precondition: "noisy execution"
+  postcondition: "mitigated classical results or circuit"
+  success_probability: "1"
+  formalization_level: informal
+  comment: ""
+
+relationships:
+  uses: []
+  refines: []
+  composed_of: []
+  alternative_to: []
+
+implementations:
+  - language: xtend
+    version: "2.x"
+    kind: inline
+    body: |
+      // Xtend blueprint: error mitigation (stub)
+      def generateErrorMitigation(String method, String registerName) '''
+        OPENQASM 3.0;
+        include "stdgates.inc";
+        qubit[2] «registerName»;
+        // TODO: readout or gate mitigation circuit / post-processing
+      '''
+    parameters_binding:
+      method: "readout or gate"
+    notes: "Backend-dependent; stub only."
+  - language: openqasm
+    version: "3.0"
+    kind: file
+    body: "error-mitigation.qasm"
+    parameters_binding:
+      method: "readout"
+    notes: "Placeholder"
+
+metadata:
+  created: 2026-11-06
+  version: "0.1"
+  status: draft
+  tags: ["error-handling", "low-priority"]

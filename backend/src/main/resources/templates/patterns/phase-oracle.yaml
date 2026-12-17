@@ -1,0 +1,77 @@
+namespace: uqtf
+id: uqtf.oracle.phase-oracle
+aliases: ["phase oracle", "marking oracle", "Uf"]
+title: Phase Oracle
+description: Encode a predicate or solution-marking function into a unitary (phase flip on solutions).
+
+abstraction_level: algorithmic-building-block
+category: oracle
+
+sources:
+  - type: paper
+    reference: Grover (1996)
+    note: ""
+  - type: catalogue
+    reference: Leymann (2019)
+    note: ""
+
+automatability:
+  rating: medium
+  rationale: Requires concrete reversible realization of the predicate.
+
+contract:
+  parameters:
+    - name: n
+      type: int
+      constraints: "n >= 1"
+    - name: f
+      type: bool-function
+      constraints: "f : {0,1}^n → {0,1}"
+  quantum_registers:
+    - name: q
+      role: search-register
+      width: n
+  precondition: "arbitrary state on q"
+  postcondition: "phase of states with f(x)=1 is flipped"
+  success_probability: "1"
+  formalization_level: projector
+  comment: ""
+
+relationships:
+  uses:
+    - uqtf.building-block.boolean-oracle
+  refines: []
+  composed_of:
+    - uqtf.building-block.boolean-oracle
+  alternative_to: []
+
+implementations:
+  - language: xtend
+    version: "2.x"
+    kind: inline
+    body: |
+      // Xtend blueprint: phase oracle delegates to the boolean-oracle building block
+      def generatePhaseOracle(int n, String registerName, String markedState) '''
+        // Reference: uqtf.building-block.boolean-oracle
+        «generateBooleanOracle(n, registerName, markedState)»
+      '''
+    parameters_binding:
+      n: "register width"
+      f: "Boolean function / marked state"
+      q: "search register"
+    notes: "Now delegates to the boolean-oracle building block."
+  - language: openqasm
+    version: "3.0"
+    kind: file
+    body: "phase-oracle.qasm"
+    parameters_binding:
+      n: "3 (demonstrator)"
+      f: "marks |101>"
+      q: "q"
+    notes: "Runnable demonstrator for a single marked state"
+
+metadata:
+  created: 2026-11-06
+  version: "0.1"
+  status: draft
+  tags: ["oracle", "high-priority"]

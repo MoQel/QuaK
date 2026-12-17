@@ -1,0 +1,95 @@
+namespace: uqtf
+id: uqtf.algorithm.qaoa
+aliases: ["QAOA", "quantum approximate optimization"]
+title: QAOA Algorithm
+description: Full hybrid Quantum Approximate Optimization Algorithm. Alternating ansatz + classical parameter optimization loop.
+
+abstraction_level: algorithmic-building-block
+category: algorithm
+
+sources:
+  - type: paper
+    reference: Farhi, Goldstone, Gutmann (2014)
+    note: ""
+
+automatability:
+  rating: medium
+  rationale: Quantum circuit is standard; classical loop is hybrid.
+
+contract:
+  parameters:
+    - name: n
+      type: int
+      constraints: "problem size"
+    - name: p
+      type: int
+      constraints: "number of layers"
+    - name: shots
+      type: int
+      constraints: "measurements per evaluation"
+  quantum_registers:
+    - name: q
+      role: problem-register
+      width: n
+  precondition: "q in |0>^n"
+  postcondition: "parameters optimized; final state has high cost expectation"
+  success_probability: "high (approximate)"
+  formalization_level: informal
+  comment: ""
+
+relationships:
+  uses:
+    - uqtf.qaoa.alternating-ansatz
+    - uqtf.qaoa.classical-optimizer
+    - uqtf.measurement.output
+  refines: []
+  composed_of:
+    - uqtf.qaoa.alternating-ansatz
+    - uqtf.qaoa.classical-optimizer
+  alternative_to: []
+
+implementations:
+  - language: xtend
+    version: "2.x"
+    kind: inline
+    body: |
+      // Xtend blueprint: full QAOA (hybrid)
+      def generateQAOA(int n, int p, int shots, String registerName) '''
+        OPENQASM 3.0;
+        include "stdgates.inc";
+        qubit[«n»] «registerName»;
+
+        // Classical loop (conceptual)
+        // while not converged:
+        //   // Reference: uqtf.qaoa.alternating-ansatz
+        //   «generateQAOAAnsatz(n, p, registerName)»
+        //   // Reference: uqtf.measurement.output
+        //   «generateMeasurement(registerName, n)»
+        //   // classical: estimate cost and update beta/gamma
+
+        // Concrete quantum fragment for one evaluation:
+        «generateQAOAAnsatz(n, p, registerName)»
+        «generateMeasurement(registerName, n)»
+      '''
+    parameters_binding:
+      n: "problem size"
+      p: "layers"
+      shots: "measurements"
+      q: "register"
+    notes: "Hybrid algorithm. Xtend shows the loop structure; the OpenQASM contains one ansatz + measurement evaluation."
+  - language: openqasm
+    version: "3.0"
+    kind: file
+    body: "qaoa.qasm"
+    parameters_binding:
+      n: "2"
+      p: "1"
+      shots: "100"
+      q: "q"
+    notes: "Runnable quantum evaluation step (ansatz + measure)"
+
+metadata:
+  created: 2026-12-10
+  version: "0.1"
+  status: draft
+  tags: ["algorithm", "qaoa", "hybrid", "composition"]

@@ -1,0 +1,77 @@
+namespace: uqtf
+id: uqtf.encoding.state-preparation
+aliases: ["state preparation", "data encoding", "amplitude encoding"]
+title: State Preparation / Data Encoding
+description: Encode an input vector or dataset into a quantum state.
+
+abstraction_level: algorithmic-building-block
+category: encoding
+
+sources:
+  - type: paper
+    reference: Weigold et al. (2020/2021)
+    note: ""
+
+automatability:
+  rating: medium
+  rationale: Depends on the target state and encoding method.
+
+contract:
+  parameters:
+    - name: data
+      type: vector
+      constraints: "normalized input vector"
+    - name: n
+      type: int
+      constraints: "log2 of dimension"
+  quantum_registers:
+    - name: q
+      role: data-register
+      width: n
+  precondition: "q in |0>^n"
+  postcondition: "q encodes the input data"
+  success_probability: "1"
+  formalization_level: informal
+  comment: ""
+
+relationships:
+  uses: []
+  refines: []
+  composed_of: []
+  alternative_to: []
+
+implementations:
+  - language: xtend
+    version: "2.x"
+    kind: inline
+    body: |
+      // Xtend blueprint: state preparation (amplitude encoding demonstrator)
+      def generateStatePreparation(String registerName, int n) '''
+        OPENQASM 3.0;
+        include "stdgates.inc";
+        qubit[«n»] «registerName»;
+        // TODO: amplitude or basis encoding of a concrete vector
+        // Demonstrator: uniform (delegates conceptually)
+        «FOR i : 0..<n»
+          h «registerName»[«i»];
+        «ENDFOR»
+      '''
+    parameters_binding:
+      data: "input vector"
+      n: "width"
+      q: "register"
+    notes: "Demonstrator uses uniform superposition. Real amplitude encoding is more involved."
+  - language: openqasm
+    version: "3.0"
+    kind: file
+    body: "state-preparation.qasm"
+    parameters_binding:
+      n: "2"
+      q: "q"
+    notes: "Uniform demonstrator"
+
+metadata:
+  created: 2026-11-06
+  version: "0.1"
+  status: draft
+  tags: ["encoding", "high-priority"]

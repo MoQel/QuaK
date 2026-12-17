@@ -1,0 +1,71 @@
+namespace: uqtf
+id: uqtf.qaoa.mixer
+aliases: ["mixer Hamiltonian", "U_M"]
+title: Mixer Hamiltonian Unitary
+description: Apply U_M(beta) = exp(-i beta H_M) to mix candidate states.
+
+abstraction_level: algorithmic-building-block
+category: qaoa
+
+sources:
+  - type: paper
+    reference: Farhi, Goldstone, Gutmann (2014)
+    note: ""
+
+automatability:
+  rating: medium
+  rationale: Standard transverse-field mixer is simple; others vary.
+
+contract:
+  parameters:
+    - name: beta
+      type: float
+      constraints: "variational parameter"
+  quantum_registers:
+    - name: q
+      role: problem-register
+      width: "n"
+  precondition: "arbitrary"
+  postcondition: "mixing unitary applied"
+  success_probability: "1"
+  formalization_level: informal
+  comment: ""
+
+relationships:
+  uses:
+    - uqtf.building-block.transverse-mixer
+  refines: []
+  composed_of:
+    - uqtf.building-block.transverse-mixer
+  alternative_to: []
+
+implementations:
+  - language: xtend
+    version: "2.x"
+    kind: inline
+    body: |
+      // Xtend blueprint: delegates to transverse-mixer building block
+      def generateMixer(int n, double beta, String registerName) '''
+        // Reference: uqtf.building-block.transverse-mixer
+        «generateTransverseMixer(n, beta, registerName)»
+      '''
+    parameters_binding:
+      n: "width"
+      beta: "variational parameter"
+      q: "register"
+    notes: "Delegates to the transverse-mixer building block."
+  - language: openqasm
+    version: "3.0"
+    kind: file
+    body: "mixer.qasm"
+    parameters_binding:
+      n: "2"
+      beta: "0.5"
+      q: "q"
+    notes: "Runnable example (same as transverse-mixer)"
+
+metadata:
+  created: 2026-11-06
+  version: "0.1"
+  status: draft
+  tags: ["qaoa", "medium-priority"]
