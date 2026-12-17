@@ -1,0 +1,362 @@
+[
+  {
+    "id": "p",
+    "name": "Phase",
+    "symbol": "P",
+    "category": "Phase",
+    "description": "Phase gate. Applies e^{iλ} to |1⟩.",
+    "qubitCount": 1,
+    "parameters": ["lambda"],
+    "inspectorInfo": {
+      "operatorDefinition": "P(\\lambda) = |0\\rangle\\langle 0| + e^{i\\lambda}|1\\rangle\\langle 1|",
+      "truthTable": [
+        { "input": "|0⟩", "output": "|0⟩" },
+        { "input": "|1⟩", "output": "e^{i\\lambda}|1⟩" }
+      ],
+      "matrix": {
+        "display": "\\begin{pmatrix} 1 & 0 \\\\ 0 & e^{i\\lambda} \\end{pmatrix}",
+        "rows": 2,
+        "cols": 2,
+        "computable": [
+          ["1", "0"],
+          ["0", "exp(i * lambda)"]
+        ]
+      }
+    }
+  },
+  {
+    "id": "sdg",
+    "name": "S-dagger",
+    "symbol": "S†",
+    "category": "Phase",
+    "description": "Adjoint of the S gate.",
+    "qubitCount": 1,
+    "inspectorInfo": {
+      "operatorDefinition": "S^\\dagger = |0\\rangle\\langle 0| - i|1\\rangle\\langle 1|",
+      "truthTable": [
+        { "input": "|0⟩", "output": "|0⟩" },
+        { "input": "|1⟩", "output": "-i|1⟩" }
+      ],
+      "matrix": {
+        "display": "\\begin{pmatrix} 1 & 0 \\\\ 0 & -i \\end{pmatrix}",
+        "rows": 2,
+        "cols": 2,
+        "computable": [
+          ["1", "0"],
+          ["0", "-i"]
+        ]
+      }
+    }
+  },
+  {
+    "id": "tdg",
+    "name": "T-dagger",
+    "symbol": "T†",
+    "category": "Phase",
+    "description": "Adjoint of the T gate.",
+    "qubitCount": 1,
+    "inspectorInfo": {
+      "operatorDefinition": "T^\\dagger = |0\\rangle\\langle 0| + e^{-i\\pi/4}|1\\rangle\\langle 1|",
+      "truthTable": [
+        { "input": "|0⟩", "output": "|0⟩" },
+        { "input": "|1⟩", "output": "e^{-i\\pi/4}|1⟩" }
+      ],
+      "matrix": {
+        "display": "\\begin{pmatrix} 1 & 0 \\\\ 0 & e^{-i\\pi/4} \\end{pmatrix}",
+        "rows": 2,
+        "cols": 2,
+        "computable": [
+          ["1", "0"],
+          ["0", "exp(-i * pi / 4)"]
+        ]
+      }
+    }
+  },
+  {
+    "id": "sx",
+    "name": "Square-root X",
+    "symbol": "√X",
+    "category": "Quantum",
+    "description": "Square root of the Pauli-X gate.",
+    "qubitCount": 1,
+    "inspectorInfo": {
+      "operatorDefinition": "\\sqrt{X} = \\frac{1}{2}\\begin{pmatrix} 1+i & 1-i \\\\ 1-i & 1+i \\end{pmatrix}",
+      "truthTable": [
+        { "input": "|0⟩", "output": "\\frac{1+i}{2}|0⟩ + \\frac{1-i}{2}|1⟩" },
+        { "input": "|1⟩", "output": "\\frac{1-i}{2}|0⟩ + \\frac{1+i}{2}|1⟩" }
+      ],
+      "matrix": {
+        "display": "\\frac{1}{2}\\begin{pmatrix} 1+i & 1-i \\\\ 1-i & 1+i \\end{pmatrix}",
+        "rows": 2,
+        "cols": 2,
+        "computable": [
+          ["(1+i)/2", "(1-i)/2"],
+          ["(1-i)/2", "(1+i)/2"]
+        ]
+      }
+    }
+  },
+  {
+    "id": "cy",
+    "name": "Controlled-Y",
+    "symbol": "CY",
+    "category": "Classical",
+    "description": "Controlled-Y. Applies Y to the target if the control is |1⟩.",
+    "qubitCount": 2,
+    "inspectorInfo": {
+      "operatorDefinition": "\\text{CY} = |0\\rangle\\langle 0| \\otimes I + |1\\rangle\\langle 1| \\otimes Y",
+      "truthTable": [
+        { "input": "|00⟩", "output": "|00⟩" },
+        { "input": "|01⟩", "output": "|01⟩" },
+        { "input": "|10⟩", "output": "i|11⟩" },
+        { "input": "|11⟩", "output": "-i|10⟩" }
+      ],
+      "matrix": {
+        "display": "\\begin{pmatrix} 1 & 0 & 0 & 0 \\\\ 0 & 1 & 0 & 0 \\\\ 0 & 0 & 0 & -i \\\\ 0 & 0 & i & 0 \\end{pmatrix}",
+        "rows": 4,
+        "cols": 4,
+        "computable": [
+          ["1", "0", "0", "0"],
+          ["0", "1", "0", "0"],
+          ["0", "0", "0", "-i"],
+          ["0", "0", "i", "0"]
+        ]
+      }
+    }
+  },
+  {
+    "id": "cp",
+    "name": "Controlled-Phase",
+    "symbol": "CP",
+    "category": "Phase",
+    "description": "Controlled phase gate.",
+    "qubitCount": 2,
+    "parameters": ["lambda"],
+    "inspectorInfo": {
+      "operatorDefinition": "\\text{CP}(\\lambda) = |0\\rangle\\langle 0| \\otimes I + |1\\rangle\\langle 1| \\otimes P(\\lambda)",
+      "truthTable": [
+        { "input": "|00⟩", "output": "|00⟩" },
+        { "input": "|01⟩", "output": "|01⟩" },
+        { "input": "|10⟩", "output": "|10⟩" },
+        { "input": "|11⟩", "output": "e^{i\\lambda}|11⟩" }
+      ],
+      "matrix": {
+        "display": "\\begin{pmatrix} 1 & 0 & 0 & 0 \\\\ 0 & 1 & 0 & 0 \\\\ 0 & 0 & 1 & 0 \\\\ 0 & 0 & 0 & e^{i\\lambda} \\end{pmatrix}",
+        "rows": 4,
+        "cols": 4,
+        "computable": [
+          ["1", "0", "0", "0"],
+          ["0", "1", "0", "0"],
+          ["0", "0", "1", "0"],
+          ["0", "0", "0", "exp(i * lambda)"]
+        ]
+      }
+    }
+  },
+  {
+    "id": "crx",
+    "name": "Controlled-RX",
+    "symbol": "CRX",
+    "category": "Quantum",
+    "description": "Controlled rotation about the X-axis.",
+    "qubitCount": 2,
+    "parameters": ["theta"],
+    "inspectorInfo": {
+      "operatorDefinition": "\\text{CRX}(\\theta) = |0\\rangle\\langle 0| \\otimes I + |1\\rangle\\langle 1| \\otimes R_x(\\theta)",
+      "truthTable": [],
+      "matrix": {
+        "display": "\\text{controlled } R_x(\\theta)",
+        "rows": 4,
+        "cols": 4,
+        "computable": []
+      }
+    }
+  },
+  {
+    "id": "cry",
+    "name": "Controlled-RY",
+    "symbol": "CRY",
+    "category": "Quantum",
+    "description": "Controlled rotation about the Y-axis.",
+    "qubitCount": 2,
+    "parameters": ["theta"],
+    "inspectorInfo": {
+      "operatorDefinition": "\\text{CRY}(\\theta) = |0\\rangle\\langle 0| \\otimes I + |1\\rangle\\langle 1| \\otimes R_y(\\theta)",
+      "truthTable": [],
+      "matrix": {
+        "display": "\\text{controlled } R_y(\\theta)",
+        "rows": 4,
+        "cols": 4,
+        "computable": []
+      }
+    }
+  },
+  {
+    "id": "crz",
+    "name": "Controlled-RZ",
+    "symbol": "CRZ",
+    "category": "Quantum",
+    "description": "Controlled rotation about the Z-axis.",
+    "qubitCount": 2,
+    "parameters": ["theta"],
+    "inspectorInfo": {
+      "operatorDefinition": "\\text{CRZ}(\\theta) = |0\\rangle\\langle 0| \\otimes I + |1\\rangle\\langle 1| \\otimes R_z(\\theta)",
+      "truthTable": [],
+      "matrix": {
+        "display": "\\text{controlled } R_z(\\theta)",
+        "rows": 4,
+        "cols": 4,
+        "computable": []
+      }
+    }
+  },
+  {
+    "id": "ch",
+    "name": "Controlled-H",
+    "symbol": "CH",
+    "category": "Hadamard",
+    "description": "Controlled-Hadamard.",
+    "qubitCount": 2,
+    "inspectorInfo": {
+      "operatorDefinition": "\\text{CH} = |0\\rangle\\langle 0| \\otimes I + |1\\rangle\\langle 1| \\otimes H",
+      "truthTable": [],
+      "matrix": {
+        "display": "\\text{controlled } H",
+        "rows": 4,
+        "cols": 4,
+        "computable": []
+      }
+    }
+  },
+  {
+    "id": "cu",
+    "name": "Controlled-U",
+    "symbol": "CU",
+    "category": "Quantum",
+    "description": "General controlled single-qubit unitary (four parameters).",
+    "qubitCount": 2,
+    "parameters": ["theta", "phi", "lambda", "gamma"],
+    "inspectorInfo": {
+      "operatorDefinition": "\\text{CU}(\\theta,\\phi,\\lambda,\\gamma)",
+      "truthTable": [],
+      "matrix": {
+        "display": "\\text{controlled } U(\\theta,\\phi,\\lambda,\\gamma)",
+        "rows": 4,
+        "cols": 4,
+        "computable": []
+      }
+    }
+  },
+  {
+    "id": "cswap",
+    "name": "Controlled-SWAP",
+    "symbol": "CSWAP",
+    "category": "Classical",
+    "description": "Controlled-swap (Fredkin gate).",
+    "qubitCount": 3,
+    "inspectorInfo": {
+      "operatorDefinition": "\\text{CSWAP}",
+      "truthTable": [
+        { "input": "|1⟩|01⟩", "output": "|1⟩|10⟩" },
+        { "input": "|1⟩|10⟩", "output": "|1⟩|01⟩" },
+        { "input": "others", "output": "unchanged" }
+      ],
+      "matrix": {
+        "display": "\\text{controlled SWAP}",
+        "rows": 8,
+        "cols": 8,
+        "computable": []
+      }
+    }
+  },
+  {
+    "id": "id",
+    "name": "Identity",
+    "symbol": "I",
+    "category": "Quantum",
+    "description": "Identity operation (no-op).",
+    "qubitCount": 1,
+    "inspectorInfo": {
+      "operatorDefinition": "I = |0\\rangle\\langle 0| + |1\\rangle\\langle 1|",
+      "truthTable": [
+        { "input": "|0⟩", "output": "|0⟩" },
+        { "input": "|1⟩", "output": "|1⟩" }
+      ],
+      "matrix": {
+        "display": "\\begin{pmatrix} 1 & 0 \\\\ 0 & 1 \\end{pmatrix}",
+        "rows": 2,
+        "cols": 2,
+        "computable": [
+          ["1", "0"],
+          ["0", "1"]
+        ]
+      }
+    }
+  },
+  {
+    "id": "u1",
+    "name": "U1",
+    "symbol": "U1",
+    "category": "Phase",
+    "description": "Single-parameter U gate (equivalent to P).",
+    "qubitCount": 1,
+    "parameters": ["lambda"],
+    "inspectorInfo": {
+      "operatorDefinition": "U_1(\\lambda) = P(\\lambda)",
+      "truthTable": [
+        { "input": "|0⟩", "output": "|0⟩" },
+        { "input": "|1⟩", "output": "e^{i\\lambda}|1⟩" }
+      ],
+      "matrix": {
+        "display": "\\begin{pmatrix} 1 & 0 \\\\ 0 & e^{i\\lambda} \\end{pmatrix}",
+        "rows": 2,
+        "cols": 2,
+        "computable": [
+          ["1", "0"],
+          ["0", "exp(i * lambda)"]
+        ]
+      }
+    }
+  },
+  {
+    "id": "u2",
+    "name": "U2",
+    "symbol": "U2",
+    "category": "Quantum",
+    "description": "Two-parameter U gate.",
+    "qubitCount": 1,
+    "parameters": ["phi", "lambda"],
+    "inspectorInfo": {
+      "operatorDefinition": "U_2(\\phi,\\lambda) = U_3(\\pi/2, \\phi, \\lambda)",
+      "truthTable": [],
+      "matrix": {
+        "display": "U_3(\\pi/2, \\phi, \\lambda)",
+        "rows": 2,
+        "cols": 2,
+        "computable": []
+      }
+    }
+  },
+  {
+    "id": "u3",
+    "name": "U3",
+    "symbol": "U3",
+    "category": "Quantum",
+    "description": "General single-qubit unitary (three parameters).",
+    "qubitCount": 1,
+    "parameters": ["theta", "phi", "lambda"],
+    "inspectorInfo": {
+      "operatorDefinition": "U_3(\\theta,\\phi,\\lambda)",
+      "truthTable": [],
+      "matrix": {
+        "display": "\\begin{pmatrix} \\cos(\\theta/2) & -e^{i\\lambda}\\sin(\\theta/2) \\\\ e^{i\\phi}\\sin(\\theta/2) & e^{i(\\phi+\\lambda)}\\cos(\\theta/2) \\end{pmatrix}",
+        "rows": 2,
+        "cols": 2,
+        "computable": [
+          ["cos(theta/2)", "-exp(i*lambda)*sin(theta/2)"],
+          ["exp(i*phi)*sin(theta/2)", "exp(i*(phi+lambda))*cos(theta/2)"]
+        ]
+      }
+    }
+  }
+]
