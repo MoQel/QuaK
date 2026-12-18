@@ -249,6 +249,22 @@ public final class QiskitCodeGenerator {
             case RY -> "ry";
             case RZ -> "rz";
             case MEASURE -> "measure";
+            case CH -> "ch";
+            case CP -> "cp";
+            case CRX -> "crx";
+            case CRY -> "cry";
+            case CRZ -> "crz";
+            case CSWAP -> "cswap";
+            case CU -> "cu";
+            case CY -> "cy";
+            case I -> "i";
+            case P -> "p";
+            case SDG -> "sdg";
+            case SX -> "sx";
+            case TDG -> "tdg";
+            case U1 -> "u1";
+            case U2 -> "u2";
+            case U3 -> "u3";
         };
     }
 

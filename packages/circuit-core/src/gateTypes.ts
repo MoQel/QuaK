@@ -2,18 +2,34 @@
 
 export type OperationIdentifier =
     | 'H'
+    | 'CH'
     | 'X'
     | 'Y'
     | 'Z'
     | 'CX'
     | 'CCX'
+    | 'CY'
     | 'CZ'
     | 'SWAP'
+    | 'CSWAP'
     | 'S'
     | 'T'
+    | 'P'
+    | 'SDG'
+    | 'TDG'
+    | 'CP'
+    | 'U1'
+    | 'SX'
     | 'RX'
     | 'RY'
     | 'RZ'
+    | 'CRX'
+    | 'CRY'
+    | 'CRZ'
+    | 'CU'
+    | 'I'
+    | 'U2'
+    | 'U3'
     | 'MEASURE'
     | 'DUMMY';
 
@@ -45,18 +61,34 @@ export interface GateArity {
 
 export const GATE_ARITY: Record<OperationIdentifier, GateArity> = {
     H: { type: 'ELEMENTARY_QUANTUM_GATE', targetSize: 1, controlSize: 0, totalSize: 1 },
+    CH: { type: 'ELEMENTARY_QUANTUM_GATE', targetSize: 1, controlSize: 1, totalSize: 2 },
     X: { type: 'ELEMENTARY_QUANTUM_GATE', targetSize: 1, controlSize: 0, totalSize: 1 },
     Y: { type: 'ELEMENTARY_QUANTUM_GATE', targetSize: 1, controlSize: 0, totalSize: 1 },
     Z: { type: 'ELEMENTARY_QUANTUM_GATE', targetSize: 1, controlSize: 0, totalSize: 1 },
     CX: { type: 'ELEMENTARY_QUANTUM_GATE', targetSize: 1, controlSize: 1, totalSize: 2 },
     CCX: { type: 'ELEMENTARY_QUANTUM_GATE', targetSize: 1, controlSize: 2, totalSize: 3 },
+    CY: { type: 'ELEMENTARY_QUANTUM_GATE', targetSize: 1, controlSize: 1, totalSize: 2 },
     CZ: { type: 'ELEMENTARY_QUANTUM_GATE', targetSize: 1, controlSize: 1, totalSize: 2 },
     SWAP: { type: 'ELEMENTARY_QUANTUM_GATE', targetSize: 2, controlSize: 0, totalSize: 2 },
+    CSWAP: { type: 'ELEMENTARY_QUANTUM_GATE', targetSize: 2, controlSize: 1, totalSize: 3 },
     S: { type: 'ELEMENTARY_QUANTUM_GATE', targetSize: 1, controlSize: 0, totalSize: 1 },
     T: { type: 'ELEMENTARY_QUANTUM_GATE', targetSize: 1, controlSize: 0, totalSize: 1 },
+    P: { type: 'ELEMENTARY_QUANTUM_GATE', targetSize: 1, controlSize: 0, totalSize: 1 },
+    SDG: { type: 'ELEMENTARY_QUANTUM_GATE', targetSize: 1, controlSize: 0, totalSize: 1 },
+    TDG: { type: 'ELEMENTARY_QUANTUM_GATE', targetSize: 1, controlSize: 0, totalSize: 1 },
+    CP: { type: 'ELEMENTARY_QUANTUM_GATE', targetSize: 1, controlSize: 1, totalSize: 2 },
+    U1: { type: 'ELEMENTARY_QUANTUM_GATE', targetSize: 1, controlSize: 0, totalSize: 1 },
+    SX: { type: 'ELEMENTARY_QUANTUM_GATE', targetSize: 1, controlSize: 0, totalSize: 1 },
     RX: { type: 'ELEMENTARY_QUANTUM_GATE', targetSize: 1, controlSize: 0, totalSize: 1, hasRotationAngle: true },
     RY: { type: 'ELEMENTARY_QUANTUM_GATE', targetSize: 1, controlSize: 0, totalSize: 1, hasRotationAngle: true },
     RZ: { type: 'ELEMENTARY_QUANTUM_GATE', targetSize: 1, controlSize: 0, totalSize: 1, hasRotationAngle: true },
+    CRX: { type: 'ELEMENTARY_QUANTUM_GATE', targetSize: 1, controlSize: 1, totalSize: 2, hasRotationAngle: true },
+    CRY: { type: 'ELEMENTARY_QUANTUM_GATE', targetSize: 1, controlSize: 1, totalSize: 2, hasRotationAngle: true },
+    CRZ: { type: 'ELEMENTARY_QUANTUM_GATE', targetSize: 1, controlSize: 1, totalSize: 2, hasRotationAngle: true },
+    CU: { type: 'ELEMENTARY_QUANTUM_GATE', targetSize: 1, controlSize: 1, totalSize: 2, hasRotationAngle: true },
+    I: { type: 'ELEMENTARY_QUANTUM_GATE', targetSize: 1, controlSize: 0, totalSize: 1 },
+    U2: { type: 'ELEMENTARY_QUANTUM_GATE', targetSize: 1, controlSize: 0, totalSize: 1 },
+    U3: { type: 'ELEMENTARY_QUANTUM_GATE', targetSize: 1, controlSize: 0, totalSize: 1 },
     MEASURE: { type: 'MEASUREMENT', targetSize: 1, controlSize: 0, totalSize: 1 },
     DUMMY: { type: 'DUMMY', targetSize: 1, controlSize: 0, totalSize: 1 },
 };
