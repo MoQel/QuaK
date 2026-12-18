@@ -9,21 +9,31 @@ import edu.kit.quak.core.common.exception.DomainRuleViolationException;
 import edu.kit.quak.core.common.exception.RequestedIndexOutOfBounds;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.lang.NonNull;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /**
  * Global exception handler that translates domain exceptions to HTTP responses. Follows RFC-7807
  * Problem Details for HTTP APIs.
+ *
+ * <p>Spring MVC's own exceptions (unknown path, unsupported method or media type, missing or
+ * mistyped parameters) are answered by {@link ResponseEntityExceptionHandler} with their matching
+ * 4xx status.
  */
 @Slf4j
 @RestControllerAdvice
-public class GlobalExceptionHandler {
+public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     public static final String INTERNAL_SERVER_ERROR = "Internal Server Error";
 
@@ -31,8 +41,13 @@ public class GlobalExceptionHandler {
      * Handles validation failures from @Valid annotations.
      * Mapped to 400 Bad Request.
      */
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ProblemDetail handleValidationErrors(MethodArgumentNotValidException ex) {
+    @Override
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(
+        @NonNull MethodArgumentNotValidException ex,
+        @NonNull HttpHeaders headers,
+        @NonNull HttpStatusCode status,
+        @NonNull WebRequest request
+    ) {
         String errors = ex
             .getBindingResult()
             .getFieldErrors()
@@ -45,7 +60,7 @@ public class GlobalExceptionHandler {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Validation failed");
         problem.setTitle("Invalid Request Content");
         problem.setProperty("errors", errors);
-        return problem;
+        return ResponseEntity.badRequest().body(problem);
     }
 
     /**
@@ -158,22 +173,24 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * Handles a request body Jackson could not turn into the expected object — a missing {@code type}
+     * Handles a request body Jackson could not turn into the expected object: a missing {@code type}
      * discriminator on a polymorphic operation, a null list entry, malformed JSON.
-     *
-     * <p>Without this the catch-all below answers 500 "An unexpected error occurred.", which blames
-     * the server for a client-side mistake and tells nobody what was wrong. Mapped to 400 with the
-     * parser's own reason, which names the offending field.
+     * Mapped to 400 with the parser's own reason, which names the offending field.
      */
-    @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ProblemDetail handleUnreadableBody(HttpMessageNotReadableException ex) {
+    @Override
+    protected ResponseEntity<Object> handleHttpMessageNotReadable(
+        @NonNull HttpMessageNotReadableException ex,
+        @NonNull HttpHeaders headers,
+        @NonNull HttpStatusCode status,
+        @NonNull WebRequest request
+    ) {
         log.warn("Rejected unreadable request body: {}", ex.getMessage());
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(
             HttpStatus.BAD_REQUEST,
             "The request body could not be read: " + rootCauseMessage(ex)
         );
         problem.setTitle("Bad Request");
-        return problem;
+        return ResponseEntity.badRequest().body(problem);
     }
 
     /** Innermost cause message, which is where Jackson puts the actual field-level reason. */

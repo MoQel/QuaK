@@ -5,7 +5,7 @@ import LogIn from './pages/LogIn';
 import Home from './pages/Home.tsx';
 import Profile from './pages/Profile';
 import Settings from './pages/Settings';
-import NotFound from './pages/NotFound';
+import { QuantumErrorPage, RouteErrorPage } from './pages/error/QuantumErrorPage';
 import Layout from './components/Layout';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
@@ -29,6 +29,7 @@ function LandingOrApplication() {
 const routes: RouteObject[] = [
     {
         path: '/login',
+        errorElement: <RouteErrorPage />,
         element: (
             <AuthProvider>
                 <LogIn />
@@ -37,6 +38,7 @@ const routes: RouteObject[] = [
     },
     {
         path: '/',
+        errorElement: <RouteErrorPage />,
         element: (
             <AuthProvider>
                 <LandingOrApplication />
@@ -63,9 +65,10 @@ const routes: RouteObject[] = [
     },
     {
         path: '*',
+        errorElement: <RouteErrorPage />,
         element: (
             <AuthProvider>
-                <NotFound />
+                <QuantumErrorPage kind="not-found" />
             </AuthProvider>
         ),
     },

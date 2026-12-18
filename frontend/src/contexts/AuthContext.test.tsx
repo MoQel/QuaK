@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AuthProvider, useAuth } from './AuthContext';
@@ -70,5 +70,34 @@ describe('AuthProvider', () => {
 
         expect(api.post).toHaveBeenCalledWith('/api/auth/guest/upgrade');
         expect(location.href).toMatch(/\/oauth2\/authorization\/github$/);
+    });
+
+    it.each([
+        ['a network failure', vi.fn().mockRejectedValue(new TypeError('Failed to fetch'))],
+        ['a bad gateway', vi.fn().mockResolvedValue({ ok: false, status: 502 })],
+    ])('shows the unavailable page instead of the application after %s', async (_, failingFetch) => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        vi.stubGlobal('fetch', failingFetch);
+
+        render(
+            <AuthProvider>
+                <p>Application</p>
+            </AuthProvider>,
+        );
+
+        expect(await screen.findByRole('heading', { name: 'Our qubits decohered' })).toBeInTheDocument();
+        expect(screen.queryByText('Application')).not.toBeInTheDocument();
+    });
+
+    it('keeps the application when the server answers with an error', async () => {
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 500 }));
+
+        render(
+            <AuthProvider>
+                <p>Application</p>
+            </AuthProvider>,
+        );
+
+        expect(await screen.findByText('Application')).toBeInTheDocument();
     });
 });

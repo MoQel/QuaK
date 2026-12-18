@@ -10,6 +10,7 @@ import edu.kit.quak.infrastructure.user.in.web.rest.dto.ProjectRoleResponse;
 import edu.kit.quak.infrastructure.user.in.web.rest.mapper.AuthenticationMapper;
 import edu.kit.quak.infrastructure.user.in.web.rest.mapper.ProjectRoleDtoMapper;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -64,13 +65,11 @@ public class ProjectRoleRestAdapter {
     @PreAuthorize("isAuthenticated()")
     public ProjectRoleResponse assignRole(
         @PathVariable String pId,
-        @RequestBody ProjectRoleRequest request,
+        @Valid @RequestBody ProjectRoleRequest request,
         Authentication authentication
     ) {
         User user = userService.getAuthenticatedUser(authMapper.toDomain(authentication));
-        UUID targetUserId = UUID.fromString(request.userId());
-        ProjectRole role = ProjectRole.valueOf(request.role().toUpperCase());
-        ProjectRoleAssignment assignment = roleService.assignRole(pId, targetUserId, role, user);
+        ProjectRoleAssignment assignment = roleService.assignRole(pId, request.userId(), request.role(), user);
         return mapper.toResponse(assignment);
     }
 
@@ -79,10 +78,9 @@ public class ProjectRoleRestAdapter {
      */
     @DeleteMapping("/{userId}")
     @PreAuthorize("isAuthenticated()")
-    public void removeRole(@PathVariable String pId, @PathVariable String userId, Authentication authentication) {
+    public void removeRole(@PathVariable String pId, @PathVariable UUID userId, Authentication authentication) {
         User user = userService.getAuthenticatedUser(authMapper.toDomain(authentication));
-        UUID targetUserId = UUID.fromString(userId);
-        roleService.removeRole(pId, targetUserId, user);
+        roleService.removeRole(pId, userId, user);
     }
 
     /**

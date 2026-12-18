@@ -1,0 +1,89 @@
+.measurement-circuit {
+    /* Animation controls */
+    --cycle: 3.6s;
+    --needle-swing: 35deg;
+    --glitch: 4px;
+}
+
+/* The code stays blurred until the photon reaches the meter at 60% of the cycle. */
+.measurement-photon {
+    animation: measurement-travel var(--cycle) linear infinite;
+}
+
+.measurement-needle {
+    transform-box: fill-box;
+    transform-origin: bottom;
+    animation: measurement-swing var(--cycle) ease-out infinite;
+}
+
+.measurement-result {
+    animation: measurement-collapse var(--cycle) steps(1) infinite;
+}
+
+.measurement-ghost {
+    animation: measurement-flicker var(--cycle) steps(1) infinite;
+}
+
+@keyframes measurement-travel {
+    60% {
+        transform: translateX(174px);
+        opacity: 1;
+    }
+    61%,
+    100% {
+        transform: translateX(174px);
+        opacity: 0;
+    }
+}
+
+@keyframes measurement-swing {
+    0%,
+    60%,
+    100% {
+        transform: rotate(calc(var(--needle-swing) * -1));
+    }
+    64% {
+        transform: rotate(calc(var(--needle-swing) * 1.3));
+    }
+    68% {
+        transform: rotate(calc(var(--needle-swing) * 0.7));
+    }
+    72%,
+    92% {
+        transform: rotate(var(--needle-swing));
+    }
+}
+
+@keyframes measurement-collapse {
+    0% {
+        opacity: 0.3;
+    }
+    60%,
+    100% {
+        opacity: 1;
+    }
+}
+
+@keyframes measurement-flicker {
+    0%,
+    24%,
+    48% {
+        opacity: 0.5;
+        transform: translateX(calc(var(--glitch) * -1));
+    }
+    12%,
+    36% {
+        opacity: 0.5;
+        transform: translateX(var(--glitch));
+    }
+    60%,
+    100% {
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .measurement-circuit * {
+        animation: none;
+    }
+}

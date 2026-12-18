@@ -1440,6 +1440,7 @@ paths:
         required: true
         schema:
           type: string
+          format: uuid
       responses:
         "401":
           description: Unauthorized
@@ -1851,8 +1852,12 @@ components:
       properties:
         userId:
           type: string
+          format: uuid
         role:
           type: string
+          enum:
+          - OWNER
+          - VIEWER
       required:
       - role
       - userId
