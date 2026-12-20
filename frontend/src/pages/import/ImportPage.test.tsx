@@ -3,6 +3,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { api, ProblemDetailError } from '@/api/api.ts';
 import type { ImportResponse } from '@/api/dto/imports.ts';
+import { takeReturnPath } from '@/components/auth/returnPath';
 import { ImportPage } from './ImportPage';
 import { openFileOnNextVisit } from './openFileOnNextVisit';
 
@@ -10,7 +11,9 @@ const auth = vi.hoisted(() => ({
     user: null as { userId: string } | null,
     isAuthenticated: false,
     isLoading: false,
+    guestEnabled: true,
     login: vi.fn(),
+    signInAsGuest: vi.fn(),
 }));
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => auth }));
@@ -65,6 +68,9 @@ beforeEach(() => {
     auth.user = null;
     auth.isAuthenticated = false;
     auth.isLoading = false;
+    auth.guestEnabled = true;
+    auth.signInAsGuest.mockResolvedValue(undefined);
+    sessionStorage.clear();
 });
 
 describe('ImportPage', () => {
@@ -83,7 +89,8 @@ describe('ImportPage', () => {
         expect(await screen.findByRole('alert')).toHaveTextContent('This import does not exist.');
     });
 
-    it('asks signed-out visitors to sign in', async () => {
+    it('asks signed-out visitors to sign in when guest access is disabled', async () => {
+        auth.guestEnabled = false;
         mockGet(pendingImport);
         visit();
 
@@ -94,6 +101,49 @@ describe('ImportPage', () => {
         );
         expect(screen.getByRole('button', { name: 'Continue with Google' })).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Import' })).not.toBeInTheDocument();
+    });
+
+    it('signs visitors in as guest before importing', async () => {
+        mockGet(pendingImport);
+        vi.mocked(api.post).mockResolvedValue({ projectId: 'p-new', fileId: 'f-new', fileName: 'bell.qasm' });
+        visit();
+
+        expect(await screen.findByText(/You import as a guest/)).toBeInTheDocument();
+        expect(screen.getByText('Sign in to use one of your projects.')).toBeInTheDocument();
+        expect(auth.signInAsGuest).not.toHaveBeenCalled();
+        expect(api.get).not.toHaveBeenCalledWith('/api/project/');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Import' }));
+
+        expect(await screen.findByText('Project editor')).toBeInTheDocument();
+        expect(auth.signInAsGuest).toHaveBeenCalledOnce();
+        expect(auth.signInAsGuest.mock.invocationCallOrder[0]).toBeLessThan(
+            vi.mocked(api.post).mock.invocationCallOrder[0],
+        );
+    });
+
+    it('keeps the import when the guest sign-in fails', async () => {
+        auth.signInAsGuest.mockRejectedValue(new Error('Guest access is unavailable.'));
+        mockGet(pendingImport);
+        visit();
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Import' }));
+
+        expect(await screen.findByRole('alert')).toHaveTextContent('Guest access is unavailable.');
+        expect(api.post).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ['Continue with Google', 'google'],
+        ['Continue with GitHub', 'github'],
+    ])('remembers the import for the way back with "%s"', async (button, provider) => {
+        mockGet(pendingImport);
+        visit();
+
+        fireEvent.click(await screen.findByRole('button', { name: button }));
+
+        expect(auth.login).toHaveBeenCalledWith(provider);
+        expect(takeReturnPath()).toBe('/import/imp1');
     });
 
     it('imports into a new project and opens it', async () => {
@@ -112,6 +162,7 @@ describe('ImportPage', () => {
             target: 'NEW_PROJECT',
             projectName: 'My Bell',
         });
+        expect(auth.signInAsGuest).not.toHaveBeenCalled();
         expect(openFileOnNextVisit).toHaveBeenCalledWith('p-new', 'f-new', 'bell.qasm');
     });
 

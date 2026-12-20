@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, FileCode2 } from 'lucide-react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api, ProblemDetailError } from '@/api/api.ts';
 import type { ProjectDetailsResponse } from '@/api/dto/filesystem.ts';
 import type { ClaimImportRequest, ClaimImportResponse, ImportResponse } from '@/api/dto/imports.ts';
+import { ProviderLoginButtons } from '@/components/auth/ProviderLoginButtons';
+import { GUEST_DATA_NOTICE } from '@/components/guest/guestNotice';
 import { LandingAlert } from '@/components/landing/LandingAlert';
 import { useAuth } from '@/contexts/AuthContext';
-import { LoginOptions } from '@/pages/LogIn';
 import { openFileOnNextVisit } from './openFileOnNextVisit';
 import '../LandingPageAlternative.css';
 
@@ -79,8 +80,11 @@ const ImportSummary: React.FC<{ pendingImport: ImportResponse }> = ({ pendingImp
     );
 };
 
-const ImportForm: React.FC<{ pendingImport: ImportResponse; userId: string }> = ({ pendingImport, userId }) => {
+/** Visitors who are not signed in become a guest when they submit the form. */
+const ImportForm: React.FC<{ pendingImport: ImportResponse }> = ({ pendingImport }) => {
     const navigate = useNavigate();
+    const { user, signInAsGuest } = useAuth();
+    const userId = user?.userId;
     const [projects, setProjects] = useState<ProjectDetailsResponse[]>([]);
     const [target, setTarget] = useState<Target>('NEW_PROJECT');
     const [projectName, setProjectName] = useState(pendingImport.name);
@@ -89,6 +93,7 @@ const ImportForm: React.FC<{ pendingImport: ImportResponse; userId: string }> = 
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
+        if (!userId) return;
         api.get<ProjectDetailsResponse[]>('/api/project/')
             .then((all) => {
                 const owned = all.filter((project) => project.owner?.userId === userId);
@@ -104,6 +109,7 @@ const ImportForm: React.FC<{ pendingImport: ImportResponse; userId: string }> = 
         setError(null);
         const request: ClaimImportRequest = target === 'NEW_PROJECT' ? { target, projectName } : { target, projectId };
         try {
+            if (!userId) await signInAsGuest();
             const claimed = await api.post<ClaimImportResponse>(`/api/imports/${pendingImport.id}/claim`, request);
             await openFileOnNextVisit(claimed.projectId, claimed.fileId, claimed.fileName).catch(() => undefined);
             navigate(`/project/${claimed.projectId}`, { replace: true });
@@ -157,7 +163,9 @@ const ImportForm: React.FC<{ pendingImport: ImportResponse; userId: string }> = 
                     <span className="flex-1 text-sm">
                         <span className="font-semibold">Add to existing project</span>
                         {projects.length === 0 ? (
-                            <span className="mt-1 block text-landing-ink-muted">You do not own any projects yet.</span>
+                            <span className="mt-1 block text-landing-ink-muted">
+                                {userId ? 'You do not own any projects yet.' : 'Sign in to use one of your projects.'}
+                            </span>
                         ) : (
                             <select
                                 aria-label="Project"
@@ -192,7 +200,8 @@ const ImportForm: React.FC<{ pendingImport: ImportResponse; userId: string }> = 
 
 export const ImportPage: React.FC = () => {
     const { importId } = useParams<{ importId: string }>();
-    const { user, isAuthenticated, isLoading } = useAuth();
+    const { pathname } = useLocation();
+    const { isAuthenticated, guestEnabled, isLoading } = useAuth();
     const [state, setState] = useState<LoadState>({ status: 'loading' });
 
     useEffect(() => {
@@ -234,13 +243,16 @@ export const ImportPage: React.FC = () => {
         <Shell>
             <h1 className="mt-3 text-3xl font-normal">Open in QuaK</h1>
             <ImportSummary pendingImport={state.pendingImport} />
-            {isAuthenticated && user ? (
-                <ImportForm pendingImport={state.pendingImport} userId={user.userId} />
-            ) : (
+            {(isAuthenticated || guestEnabled) && <ImportForm pendingImport={state.pendingImport} />}
+            {!isAuthenticated && (
                 <>
-                    <p className="mt-6 text-sm text-landing-ink-muted">Sign in to add this code to your projects.</p>
-                    <div className="mt-4">
-                        <LoginOptions />
+                    <p className="mt-6 text-sm text-landing-ink-muted">
+                        {guestEnabled
+                            ? `You import as a guest. ${GUEST_DATA_NOTICE} Sign in first to keep your work:`
+                            : 'Sign in to add this code to your projects.'}
+                    </p>
+                    <div className="mt-4 space-y-3">
+                        <ProviderLoginButtons returnPath={pathname} />
                     </div>
                 </>
             )}

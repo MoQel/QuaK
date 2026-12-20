@@ -29,6 +29,7 @@ vi.mock('./components/Layout', async () => {
     };
 });
 
+import { rememberReturnPath, takeReturnPath } from './components/auth/returnPath';
 import { router } from './router';
 
 function RouteHarness() {
@@ -53,6 +54,7 @@ function visit(path: string) {
 beforeEach(() => {
     auth.isAuthenticated = false;
     auth.isLoading = false;
+    sessionStorage.clear();
 });
 
 afterEach(() => {
@@ -125,6 +127,24 @@ describe('landing page with original application URLs', () => {
         visit('/import/imp1');
         expect(screen.getByText('Import page')).toBeInTheDocument();
         expect(screen.getByTestId('current-path')).toHaveTextContent(/^\/import\/imp1$/);
+    });
+
+    it('returns to the remembered page once after signing in', async () => {
+        rememberReturnPath('/import/imp1');
+        auth.isAuthenticated = true;
+        visit('/');
+
+        expect(await screen.findByText('Import page')).toBeInTheDocument();
+        expect(screen.getByTestId('current-path')).toHaveTextContent(/^\/import\/imp1$/);
+        expect(takeReturnPath()).toBeNull();
+    });
+
+    it('keeps the remembered page while the visitor is signed out', () => {
+        rememberReturnPath('/import/imp1');
+        visit('/');
+
+        expect(screen.getByTestId('current-path')).toHaveTextContent(/^\/$/);
+        expect(takeReturnPath()).toBe('/import/imp1');
     });
 
     it('does not show login providers while authentication is loading', () => {

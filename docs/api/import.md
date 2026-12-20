@@ -25,7 +25,7 @@ sequenceDiagram
 ```
 
 1. **Send the code.** `POST /api/v1/imports` stores the code for 30 minutes. QuaK does not check it against the OpenQASM grammar.
-2. **Open `openUrl`.** Navigate the user's browser to the returned URL. QuaK then uses the user's existing session if they are signed in, and otherwise signs them in as a guest, so they can start working immediately.
+2. **Open `openUrl`.** Navigate the user's browser to the returned URL. QuaK shows the code and lets the user choose where to save it. Users who are not signed in continue as a guest without any login, or sign in first and come back to the import. If an operator disabled guest accounts, users have to sign in.
 
 Each import can be opened once. After that or after the link expired `GET /api/v1/imports/{id}` answers `410 Gone`.
 
