@@ -4,10 +4,8 @@ import edu.kit.quak.core.imports.model.PendingImport;
 import edu.kit.quak.core.user.model.User;
 
 public interface ImportServicePort {
-    /** Stores the code as a pending import that can be opened until it expires. */
     PendingImport create(CreateImportCommand command);
 
-    /** Returns an import that is still waiting to be opened. */
     PendingImport get(String id);
 
     /**
@@ -16,6 +14,5 @@ public interface ImportServicePort {
      */
     ClaimImportResult claim(String id, ImportTarget target, User user);
 
-    /** Deletes every expired import and returns how many were deleted. */
     int deleteExpired();
 }

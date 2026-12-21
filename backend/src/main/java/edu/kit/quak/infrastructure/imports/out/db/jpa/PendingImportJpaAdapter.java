@@ -45,6 +45,6 @@ public class PendingImportJpaAdapter implements PendingImportRepositoryPort {
 
     @Override
     public int deleteExpiredBefore(Instant now) {
-        return Math.toIntExact(repository.deleteByExpiresAtLessThanEqual(now));
+        return repository.deleteExpiredBefore(now);
     }
 }

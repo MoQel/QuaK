@@ -4,7 +4,6 @@ import edu.kit.quak.application.common.exceptions.ConcurrentUpdateException;
 import edu.kit.quak.application.filesystem.ports.in.FileServicePort;
 import edu.kit.quak.application.filesystem.ports.in.ProjectServicePort;
 import edu.kit.quak.application.imports.exceptions.ImportNotFoundException;
-import edu.kit.quak.application.imports.exceptions.ImportTooLargeException;
 import edu.kit.quak.application.imports.ports.in.ClaimImportResult;
 import edu.kit.quak.application.imports.ports.in.CreateImportCommand;
 import edu.kit.quak.application.imports.ports.in.ImportServicePort;
@@ -13,17 +12,19 @@ import edu.kit.quak.application.imports.ports.out.PendingImportRepositoryPort;
 import edu.kit.quak.core.filesystem.model.File;
 import edu.kit.quak.core.filesystem.model.Project;
 import edu.kit.quak.core.imports.exceptions.ImportGoneException;
+import edu.kit.quak.core.imports.model.ImportPolicy;
 import edu.kit.quak.core.imports.model.ImportSource;
 import edu.kit.quak.core.imports.model.PendingImport;
 import edu.kit.quak.core.user.model.User;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.time.Clock;
-import java.time.Duration;
 import java.util.Base64;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+@Service
 @Slf4j
 @Transactional
 public class ImportService implements ImportServicePort {
@@ -34,30 +35,24 @@ public class ImportService implements ImportServicePort {
     private final ProjectServicePort projectService;
     private final FileServicePort fileService;
     private final Clock clock;
-    private final Duration ttl;
-    private final int maxCodeLength;
+    private final ImportPolicy policy;
 
     public ImportService(
         PendingImportRepositoryPort repository,
         ProjectServicePort projectService,
         FileServicePort fileService,
         Clock clock,
-        Duration ttl,
-        int maxCodeLength
+        ImportPolicy policy
     ) {
         this.repository = repository;
         this.projectService = projectService;
         this.fileService = fileService;
         this.clock = clock;
-        this.ttl = ttl;
-        this.maxCodeLength = maxCodeLength;
+        this.policy = policy;
     }
 
     @Override
     public PendingImport create(CreateImportCommand command) {
-        if (command.code() != null && command.code().length() > maxCodeLength) {
-            throw new ImportTooLargeException(maxCodeLength);
-        }
         ImportSource source = new ImportSource(command.sourceName(), command.sourceUrl());
         PendingImport pendingImport = PendingImport.create(
             newId(),
@@ -66,7 +61,7 @@ public class ImportService implements ImportServicePort {
             command.fileName(),
             source,
             clock.instant(),
-            ttl
+            policy
         );
         PendingImport saved = repository.save(pendingImport);
         log.info("Created import '{}' from source '{}'", saved.id(), source.name());
@@ -121,6 +116,7 @@ public class ImportService implements ImportServicePort {
     }
 
     private ClaimImportResult claimIntoProject(PendingImport pendingImport, String projectId, User user) {
+        projectService.retrieveProject(projectId, user);
         File file = fileService.createFileWithContent(pendingImport.fileName(), projectId, content(pendingImport), user);
         return new ClaimImportResult(projectId, file.getId(), file.getName());
     }

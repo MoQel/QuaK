@@ -1,8 +1,8 @@
 package edu.kit.quak.core.imports.model;
 
-final class ImportNames {
+final class ImportText {
 
-    private ImportNames() {}
+    private ImportText() {}
 
     static String trimToNull(String value) {
         if (value == null) {

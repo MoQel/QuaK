@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import edu.kit.quak.core.imports.exceptions.ImportGoneException;
+import edu.kit.quak.core.imports.exceptions.ImportTooLargeException;
 import edu.kit.quak.core.imports.exceptions.InvalidImportException;
 import edu.kit.quak.shared.tags.UnitTest;
 import java.time.Duration;
@@ -20,7 +21,7 @@ class PendingImportTest {
     private static final String CODE = "OPENQASM 3.0;\nqubit q;\nh q;\n";
 
     private static PendingImport create(String code, String name, String fileName) {
-        return PendingImport.create("id", code, name, fileName, null, NOW, TTL);
+        return PendingImport.create("id", code, name, fileName, null, NOW, new ImportPolicy(TTL, 1000));
     }
 
     private static PendingImport stored(Instant expiresAt, Instant claimedAt) {
@@ -86,7 +87,9 @@ class PendingImportTest {
 
     @Test
     void create_rejectsTooLongName() {
-        assertThrows(InvalidImportException.class, () -> create(CODE, "n".repeat(101), null));
+        String tooLong = "n".repeat(101);
+
+        assertThrows(InvalidImportException.class, () -> create(CODE, tooLong, null));
     }
 
     @Test
@@ -96,15 +99,17 @@ class PendingImportTest {
 
     @Test
     void ensureAvailable_rejectsExpiredImport() {
-        ImportGoneException ex = assertThrows(ImportGoneException.class, () -> stored(NOW, null).ensureAvailable(NOW));
+        PendingImport expired = stored(NOW, null);
+
+        ImportGoneException ex = assertThrows(ImportGoneException.class, () -> expired.ensureAvailable(NOW));
         assertEquals("The import has expired.", ex.getMessage());
     }
 
     @Test
     void ensureAvailable_rejectsClaimedImport() {
-        ImportGoneException ex = assertThrows(ImportGoneException.class, () ->
-            stored(NOW.plusSeconds(60), NOW.minusSeconds(1)).ensureAvailable(NOW)
-        );
+        PendingImport claimed = stored(NOW.plusSeconds(60), NOW.minusSeconds(1));
+
+        ImportGoneException ex = assertThrows(ImportGoneException.class, () -> claimed.ensureAvailable(NOW));
         assertEquals("The import was already opened.", ex.getMessage());
     }
 
@@ -118,7 +123,9 @@ class PendingImportTest {
 
     @Test
     void claim_rejectsExpiredImport() {
-        assertThrows(ImportGoneException.class, () -> stored(NOW, null).claim(NOW));
+        PendingImport expired = stored(NOW, null);
+
+        assertThrows(ImportGoneException.class, () -> expired.claim(NOW));
     }
 
     @Test
@@ -142,6 +149,23 @@ class PendingImportTest {
 
     @Test
     void projectName_rejectsTooLongName() {
-        assertThrows(InvalidImportException.class, () -> stored(NOW, null).projectName("n".repeat(101)));
+        PendingImport pendingImport = stored(NOW, null);
+        String tooLong = "n".repeat(101);
+
+        assertThrows(InvalidImportException.class, () -> pendingImport.projectName(tooLong));
+    }
+
+    @Test
+    void doesNotRepeatTheExtensionOfANameThatLooksLikeAFile() {
+        assertEquals("bell.qasm", create(CODE, "bell.qasm", null).fileName());
+    }
+
+    @Test
+    void rejectsCodeThatIsLongerThanAllowed() {
+        String tooLong = "x".repeat(1001);
+
+        ImportTooLargeException ex = assertThrows(ImportTooLargeException.class, () -> create(tooLong, null, null));
+
+        assertEquals(1000, ex.getMaxLength());
     }
 }

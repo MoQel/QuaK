@@ -35,7 +35,6 @@ public final class ProjectNaming {
         );
     }
 
-    /** Returns the name if it is free, otherwise the first free numbered variant, e.g. "Demo (2)". */
     public static String nextFreeName(String name, Collection<Project> ownedProjects) {
         return firstFree(name, names(ownedProjects));
     }

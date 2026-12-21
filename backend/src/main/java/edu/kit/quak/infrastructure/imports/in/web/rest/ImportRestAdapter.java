@@ -63,7 +63,7 @@ public class ImportRestAdapter {
         operationId = "createImport",
         summary = "Hand over OpenQASM code",
         description = """
-        Stores the code for 30 minutes. Open the returned `openUrl` in the user's browser to let \
+        Stores the code for a limited time, 30 minutes by default. Open the returned `openUrl` in the user's browser to let \
         them add the code to a project. The import can be opened once.
 
         The code is not checked against the OpenQASM grammar here. QuaK shows any errors once the \
@@ -89,7 +89,7 @@ public class ImportRestAdapter {
     )
     @ApiResponse(
         responseCode = "422",
-        description = "The code is empty, or the name, file name or source URL is invalid",
+        description = "The name, file name or source URL is invalid",
         content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class))
     )
     @ApiResponse(

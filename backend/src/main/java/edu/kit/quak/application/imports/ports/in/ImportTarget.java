@@ -2,9 +2,7 @@ package edu.kit.quak.application.imports.ports.in;
 
 import edu.kit.quak.core.imports.exceptions.InvalidImportException;
 
-/** Where a claimed import is added. */
 public sealed interface ImportTarget {
-    /** A new project. A blank name falls back to the import's name. */
     record NewProject(String name) implements ImportTarget {}
 
     /** The root of a project the user owns. */

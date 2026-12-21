@@ -1,4 +1,4 @@
-package edu.kit.quak.application.imports.exceptions;
+package edu.kit.quak.core.imports.exceptions;
 
 import lombok.Getter;
 

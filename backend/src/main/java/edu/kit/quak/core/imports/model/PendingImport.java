@@ -1,8 +1,8 @@
 package edu.kit.quak.core.imports.model;
 
 import edu.kit.quak.core.imports.exceptions.ImportGoneException;
+import edu.kit.quak.core.imports.exceptions.ImportTooLargeException;
 import edu.kit.quak.core.imports.exceptions.InvalidImportException;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.regex.Pattern;
@@ -44,8 +44,8 @@ public record PendingImport(
     }
 
     /**
-     * Creates an import that can be opened until {@code now + ttl}. A missing name is derived from
-     * the file name and vice versa; {@code .qasm} is appended to the file name when missing.
+     * Creates an import that can be opened until the policy's lifetime ends. A missing name is derived
+     * from the file name and vice versa; {@code .qasm} is appended to the file name when missing.
      */
     public static PendingImport create(
         String id,
@@ -54,10 +54,13 @@ public record PendingImport(
         String fileName,
         ImportSource source,
         Instant now,
-        Duration ttl
+        ImportPolicy policy
     ) {
         if (code == null || code.isBlank()) {
             throw new InvalidImportException("The code must not be empty.");
+        }
+        if (code.length() > policy.maxCodeLength()) {
+            throw new ImportTooLargeException(policy.maxCodeLength());
         }
         String normalizedFileName = normalizeFileName(fileName);
         String normalizedName = normalizeName(name, normalizedFileName);
@@ -71,7 +74,7 @@ public record PendingImport(
             normalizedFileName,
             source == null ? ImportSource.UNKNOWN : source,
             now,
-            now.plus(ttl),
+            now.plus(policy.ttl()),
             null
         );
     }
@@ -84,7 +87,6 @@ public record PendingImport(
         return claimedAt != null;
     }
 
-    /** Throws {@link ImportGoneException} if the import was already opened or has expired. */
     public void ensureAvailable(Instant now) {
         if (isClaimed()) {
             throw ImportGoneException.alreadyOpened();
@@ -94,15 +96,13 @@ public record PendingImport(
         }
     }
 
-    /** Returns this import marked as opened at {@code now}, or throws if it is no longer available. */
     public PendingImport claim(Instant now) {
         ensureAvailable(now);
         return new PendingImport(id, code, name, fileName, source, createdAt, expiresAt, now);
     }
 
-    /** The requested name for a new project, or this import's name if the request is blank. */
     public String projectName(String requestedName) {
-        String requested = ImportNames.trimToNull(requestedName);
+        String requested = ImportText.trimToNull(requestedName);
         if (requested == null) {
             return name;
         }
@@ -111,7 +111,7 @@ public record PendingImport(
     }
 
     private static String normalizeName(String name, String fileName) {
-        String trimmed = ImportNames.trimToNull(name);
+        String trimmed = ImportText.trimToNull(name);
         if (trimmed == null) {
             trimmed = fileName == null ? DEFAULT_NAME : fileName.substring(0, fileName.length() - FILE_EXTENSION.length());
         }
@@ -126,7 +126,7 @@ public record PendingImport(
     }
 
     private static String normalizeFileName(String fileName) {
-        String trimmed = ImportNames.trimToNull(fileName);
+        String trimmed = ImportText.trimToNull(fileName);
         if (trimmed == null) {
             return null;
         }
@@ -148,6 +148,9 @@ public record PendingImport(
 
     private static String toFileName(String name) {
         String base = FORBIDDEN_FILE_NAME_CHARS.matcher(name).replaceAll("_");
+        if (base.toLowerCase().endsWith(FILE_EXTENSION)) {
+            base = base.substring(0, base.length() - FILE_EXTENSION.length());
+        }
         int maxBase = MAX_NAME_LENGTH - FILE_EXTENSION.length();
         if (base.length() > maxBase) {
             base = base.substring(0, maxBase);

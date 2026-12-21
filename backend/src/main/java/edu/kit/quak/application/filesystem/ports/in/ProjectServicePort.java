@@ -13,10 +13,8 @@ public interface ProjectServicePort {
     /** Creates a new project owned by the user. */
     Project createProject(Project container, User user);
 
-    /** Creates a new project owned by the user that contains only the given file. */
     Project createProjectWithFile(Project container, File file, byte[] content, User user);
 
-    /** Returns the name if the user owns no project with it, otherwise the first free numbered variant. */
     String nextFreeProjectName(String name, User user);
 
     /** Renames a project if the user owns it. */

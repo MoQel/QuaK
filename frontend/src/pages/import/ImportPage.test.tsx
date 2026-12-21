@@ -3,7 +3,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { api, ProblemDetailError } from '@/api/api.ts';
 import type { ImportResponse } from '@/api/dto/imports.ts';
-import { takeReturnPath } from '@/components/auth/returnPath';
+import { rememberReturnPath, takeReturnPath } from '@/components/auth/returnPath';
 import { ImportPage } from './ImportPage';
 import { openFileOnNextVisit } from './openFileOnNextVisit';
 
@@ -86,7 +86,9 @@ describe('ImportPage', () => {
         mockGet(new ProblemDetailError({ status: 404 }));
         visit();
 
-        expect(await screen.findByRole('alert')).toHaveTextContent('This import does not exist.');
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'This import does not exist. The link may be expired',
+        );
     });
 
     it('asks signed-out visitors to sign in when guest access is disabled', async () => {
@@ -158,10 +160,14 @@ describe('ImportPage', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Import' }));
 
         expect(await screen.findByText('Project editor')).toBeInTheDocument();
-        expect(api.post).toHaveBeenCalledWith('/api/imports/imp1/claim', {
-            target: 'NEW_PROJECT',
-            projectName: 'My Bell',
-        });
+        expect(api.post).toHaveBeenCalledWith(
+            '/api/imports/imp1/claim',
+            {
+                target: 'NEW_PROJECT',
+                projectName: 'My Bell',
+            },
+            { skipRedirect: true },
+        );
         expect(auth.signInAsGuest).not.toHaveBeenCalled();
         expect(openFileOnNextVisit).toHaveBeenCalledWith('p-new', 'f-new', 'bell.qasm');
     });
@@ -180,10 +186,14 @@ describe('ImportPage', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Import' }));
 
         await waitFor(() =>
-            expect(api.post).toHaveBeenCalledWith('/api/imports/imp1/claim', {
-                target: 'EXISTING_PROJECT',
-                projectId: 'p-own',
-            }),
+            expect(api.post).toHaveBeenCalledWith(
+                '/api/imports/imp1/claim',
+                {
+                    target: 'EXISTING_PROJECT',
+                    projectId: 'p-own',
+                },
+                { skipRedirect: true },
+            ),
         );
     });
 
@@ -199,5 +209,38 @@ describe('ImportPage', () => {
 
         expect(await screen.findByRole('alert')).toHaveTextContent('The import was already opened.');
         expect(screen.queryByText('Project editor')).not.toBeInTheDocument();
+    });
+
+    it('loads the import without sending the session', async () => {
+        mockGet(pendingImport);
+        visit();
+
+        await screen.findByText('bell.qasm');
+        expect(api.get).toHaveBeenCalledWith('/api/v1/imports/imp1', { credentials: 'omit', skipRedirect: true });
+    });
+
+    it('explains an expired session instead of leaving the page', async () => {
+        signIn();
+        mockGet(pendingImport);
+        vi.mocked(api.post).mockRejectedValue(new Error('Unauthorized'));
+        visit();
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Import' }));
+
+        expect(await screen.findByRole('alert')).toHaveTextContent('Your session has expired.');
+    });
+
+    it('forgets the return path and opens the project even if the tab cannot be stored', async () => {
+        signIn();
+        rememberReturnPath('/import/imp1');
+        mockGet(pendingImport);
+        vi.mocked(api.post).mockResolvedValue({ projectId: 'p-new', fileId: 'f-new', fileName: 'bell.qasm' });
+        vi.mocked(openFileOnNextVisit).mockRejectedValueOnce(new Error('offline'));
+        visit();
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Import' }));
+
+        expect(await screen.findByText('Project editor')).toBeInTheDocument();
+        expect(takeReturnPath()).toBeNull();
     });
 });

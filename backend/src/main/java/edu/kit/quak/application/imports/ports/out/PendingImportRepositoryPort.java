@@ -15,6 +15,5 @@ public interface PendingImportRepositoryPort {
 
     Optional<PendingImport> findById(String id);
 
-    /** Deletes every import that expires at or before the given instant and returns how many were deleted. */
     int deleteExpiredBefore(Instant now);
 }

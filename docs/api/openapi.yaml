@@ -239,7 +239,7 @@ paths:
       - Import
       summary: Hand over OpenQASM code
       description: |-
-        Stores the code for 30 minutes. Open the returned `openUrl` in the user's browser to let them add the code to a project. The import can be opened once.
+        Stores the code for a limited time, 30 minutes by default. Open the returned `openUrl` in the user's browser to let them add the code to a project. The import can be opened once.
 
         The code is not checked against the OpenQASM grammar here. QuaK shows any errors once the user opens the file.
 
@@ -277,8 +277,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
         "422":
-          description: "The code is empty, or the name, file name or source URL is\
-            \ invalid"
+          description: "The name, file name or source URL is invalid"
           content:
             application/problem+json:
               schema:
@@ -2037,8 +2036,8 @@ components:
           example: Zk3J9qT2x0bVv7mY1sQe8w
         openUrl:
           type: string
-          description: Page to open in the user's browser. QuaK signs the user in
-            as a guest or uses their existing session.
+          description: Page to open in the user's browser. QuaK uses their existing
+            session or lets them continue as a guest.
           example: https://quak.example.org/import/Zk3J9qT2x0bVv7mY1sQe8w
         expiresAt:
           type: string

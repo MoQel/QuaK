@@ -58,6 +58,18 @@ class ImportRateLimiterTest {
     }
 
     @Test
+    void forgetsClientsWhenTooManyAreTracked() {
+        ImportRateLimiter limiter = new ImportRateLimiter(1, Clock.systemUTC());
+        limiter.tryAcquire("first");
+
+        for (int client = 0; client < 10_000; client++) {
+            limiter.tryAcquire("client-" + client);
+        }
+
+        assertTrue(limiter.tryAcquire("first"));
+    }
+
+    @Test
     void zeroDisablesLimit() {
         ImportRateLimiter limiter = new ImportRateLimiter(0, new MutableClock());
 

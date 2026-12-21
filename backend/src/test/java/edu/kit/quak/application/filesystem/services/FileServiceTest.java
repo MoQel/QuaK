@@ -107,10 +107,6 @@ class FileServiceTest {
     @Test
     void createFileWithContent_withoutOwnership_isDenied() {
         String parentId = "p-1";
-        Project parent = new Project("P", UUID.randomUUID());
-        parent.setId(parentId);
-
-        when(delegator.findContainerById(parentId)).thenReturn(Optional.of(parent));
         when(roleService.hasMinimumRole(eq(parentId), eq(testUserId), any(ProjectRole.class))).thenReturn(false);
 
         assertThrows(AccessDeniedException.class, () -> service.createFileWithContent("bell.qasm", parentId, new byte[0], testUser));

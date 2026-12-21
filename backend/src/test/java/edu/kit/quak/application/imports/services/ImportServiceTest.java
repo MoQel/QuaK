@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import edu.kit.quak.application.common.exceptions.AccessDeniedException;
@@ -14,7 +15,6 @@ import edu.kit.quak.application.common.exceptions.ConcurrentUpdateException;
 import edu.kit.quak.application.filesystem.ports.in.FileServicePort;
 import edu.kit.quak.application.filesystem.ports.in.ProjectServicePort;
 import edu.kit.quak.application.imports.exceptions.ImportNotFoundException;
-import edu.kit.quak.application.imports.exceptions.ImportTooLargeException;
 import edu.kit.quak.application.imports.ports.in.ClaimImportResult;
 import edu.kit.quak.application.imports.ports.in.CreateImportCommand;
 import edu.kit.quak.application.imports.ports.in.ImportTarget;
@@ -23,6 +23,7 @@ import edu.kit.quak.core.filesystem.model.File;
 import edu.kit.quak.core.filesystem.model.Project;
 import edu.kit.quak.core.imports.exceptions.ImportGoneException;
 import edu.kit.quak.core.imports.exceptions.InvalidImportException;
+import edu.kit.quak.core.imports.model.ImportPolicy;
 import edu.kit.quak.core.imports.model.ImportSource;
 import edu.kit.quak.core.imports.model.PendingImport;
 import edu.kit.quak.core.user.model.User;
@@ -72,7 +73,7 @@ class ImportServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new ImportService(repository, projectService, fileService, Clock.fixed(NOW, ZoneOffset.UTC), TTL, 1000);
+        service = new ImportService(repository, projectService, fileService, Clock.fixed(NOW, ZoneOffset.UTC), new ImportPolicy(TTL, 1000));
         user = new User(UUID.randomUUID(), "test", "sub");
     }
 
@@ -107,18 +108,12 @@ class ImportServiceTest {
     }
 
     @Test
-    void create_rejectsCodeOverLimit() {
-        ImportTooLargeException ex = assertThrows(ImportTooLargeException.class, () -> service.create(command("x".repeat(1001))));
-        assertEquals(1000, ex.getMaxLength());
-        verify(repository, never()).save(any());
-    }
-
-    @Test
     void create_rejectsInvalidImportWithoutSaving() {
-        assertThrows(InvalidImportException.class, () -> service.create(command("  ")));
-        assertThrows(InvalidImportException.class, () ->
-            service.create(new CreateImportCommand(BELL, null, null, "x", "javascript:alert(1)"))
-        );
+        CreateImportCommand blankCode = command("  ");
+        CreateImportCommand scriptUrl = new CreateImportCommand(BELL, null, null, "x", "javascript:alert(1)");
+
+        assertThrows(InvalidImportException.class, () -> service.create(blankCode));
+        assertThrows(InvalidImportException.class, () -> service.create(scriptUrl));
         verify(repository, never()).save(any());
     }
 
@@ -163,15 +158,10 @@ class ImportServiceTest {
         saveReturnsArgument();
     }
 
-    private Project ownedProject(String name) {
-        Project project = new Project(name, user.getId());
-        return project;
-    }
-
     @Test
     void claim_intoNewProject_createsProjectWithOnlyTheImportedFile() {
         openImport();
-        when(projectService.nextFreeProjectName(any(), eq(user))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(projectService.nextFreeProjectName("Bell", user)).thenReturn("Bell (3)");
         when(projectService.createProjectWithFile(any(), any(), any(), eq(user))).thenAnswer(invocation -> invocation.getArgument(0));
 
         ClaimImportResult claimed = service.claim("id", new ImportTarget.NewProject("  "), user);
@@ -180,23 +170,10 @@ class ImportServiceTest {
         ArgumentCaptor<File> file = ArgumentCaptor.forClass(File.class);
         ArgumentCaptor<byte[]> content = ArgumentCaptor.forClass(byte[].class);
         verify(projectService).createProjectWithFile(project.capture(), file.capture(), content.capture(), eq(user));
-        assertEquals("Bell", project.getValue().getName());
+        assertEquals("Bell (3)", project.getValue().getName());
         assertEquals("bell.qasm", file.getValue().getName());
         assertEquals(BELL, new String(content.getValue(), StandardCharsets.UTF_8));
         assertEquals(new ClaimImportResult(project.getValue().getId(), file.getValue().getId(), "bell.qasm"), claimed);
-    }
-
-    @Test
-    void claim_intoNewProject_usesFreeNameFromFilesystem() {
-        openImport();
-        when(projectService.nextFreeProjectName("Bell", user)).thenReturn("Bell (3)");
-        when(projectService.createProjectWithFile(any(), any(), any(), eq(user))).thenAnswer(invocation -> invocation.getArgument(0));
-
-        service.claim("id", new ImportTarget.NewProject(" "), user);
-
-        ArgumentCaptor<Project> project = ArgumentCaptor.forClass(Project.class);
-        verify(projectService).createProjectWithFile(project.capture(), any(), any(), eq(user));
-        assertEquals("Bell (3)", project.getValue().getName());
     }
 
     @Test
@@ -208,6 +185,18 @@ class ImportServiceTest {
         ClaimImportResult claimed = service.claim("id", new ImportTarget.ExistingProject("p-existing"), user);
 
         assertEquals(new ClaimImportResult("p-existing", created.getId(), "bell (2).qasm"), claimed);
+    }
+
+    @Test
+    void claim_intoSomethingThatIsNoProject_createsNoFile() {
+        openImport();
+        when(projectService.retrieveProject("d-folder", user)).thenThrow(new AccessDeniedException("no project"));
+
+        ImportTarget target = new ImportTarget.ExistingProject("d-folder");
+
+        assertThrows(AccessDeniedException.class, () -> service.claim("id", target, user));
+
+        verifyNoInteractions(fileService);
     }
 
     @Test
@@ -226,7 +215,9 @@ class ImportServiceTest {
         when(repository.findById("id")).thenReturn(Optional.of(pendingImport(NOW.plusSeconds(60), null)));
         when(repository.save(any())).thenThrow(new ConcurrentUpdateException("Import", "id", null));
 
-        assertThrows(ImportGoneException.class, () -> service.claim("id", new ImportTarget.NewProject(null), user));
+        ImportTarget target = new ImportTarget.NewProject(null);
+
+        assertThrows(ImportGoneException.class, () -> service.claim("id", target, user));
         verify(projectService, never()).createProjectWithFile(any(), any(), any(), any());
     }
 
@@ -237,7 +228,9 @@ class ImportServiceTest {
             new AccessDeniedException("file", "p-foreign")
         );
 
-        assertThrows(AccessDeniedException.class, () -> service.claim("id", new ImportTarget.ExistingProject("p-foreign"), user));
+        ImportTarget target = new ImportTarget.ExistingProject("p-foreign");
+
+        assertThrows(AccessDeniedException.class, () -> service.claim("id", target, user));
     }
 
     private static CreateImportCommand command(String code) {

@@ -2,12 +2,17 @@ package edu.kit.quak.infrastructure;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import edu.kit.quak.application.common.exceptions.ConcurrentUpdateException;
+import edu.kit.quak.core.imports.exceptions.ImportTooLargeException;
+import edu.kit.quak.infrastructure.imports.exceptions.ImportRateLimitExceededException;
 import edu.kit.quak.shared.tags.UnitTest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import java.time.Duration;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
@@ -54,6 +59,21 @@ class GlobalExceptionHandlerTest {
             return item.name();
         }
 
+        @GetMapping("/api/too-large")
+        String tooLarge() {
+            throw new ImportTooLargeException(10);
+        }
+
+        @GetMapping("/api/too-many")
+        String tooMany() {
+            throw new ImportRateLimitExceededException(Duration.ofMinutes(1));
+        }
+
+        @GetMapping("/api/concurrent")
+        String concurrent() {
+            throw new ConcurrentUpdateException("Import", "id", null);
+        }
+
         @GetMapping("/api/rejected")
         String rejected() {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown role: ADMIN");
@@ -66,6 +86,21 @@ class GlobalExceptionHandlerTest {
     }
 
     record Item(@NotBlank String name) {}
+
+    @Test
+    void tooLargeImport_reportsTheLimit() throws Exception {
+        mockMvc.perform(get("/api/too-large")).andExpect(status().isPayloadTooLarge()).andExpect(jsonPath("$.maxLength").value(10));
+    }
+
+    @Test
+    void rateLimitedImport_saysWhenToRetry() throws Exception {
+        mockMvc.perform(get("/api/too-many")).andExpect(status().isTooManyRequests()).andExpect(header().string("Retry-After", "60"));
+    }
+
+    @Test
+    void concurrentUpdate_isAConflict() throws Exception {
+        mockMvc.perform(get("/api/concurrent")).andExpect(status().isConflict());
+    }
 
     @Test
     void unknownPathIsNotFoundInsteadOfServerError() throws Exception {

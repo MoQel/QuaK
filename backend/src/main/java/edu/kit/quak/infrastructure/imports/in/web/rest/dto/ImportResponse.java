@@ -7,7 +7,7 @@ import java.time.Instant;
 public record ImportResponse(
     @Schema(description = "Unguessable id of the import.", example = "Zk3J9qT2x0bVv7mY1sQe8w") String id,
     @Schema(
-        description = "Page to open in the user's browser. QuaK signs the user in as a guest or uses their existing session.",
+        description = "Page to open in the user's browser. QuaK uses their existing session or lets them continue as a guest.",
         example = "https://quak.example.org/import/Zk3J9qT2x0bVv7mY1sQe8w"
     )
     String openUrl,

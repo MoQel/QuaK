@@ -9,7 +9,6 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 @ConfigurationProperties(prefix = "app.import")
 public record ImportProperties(
     @DefaultValue("PT30M") Duration ttl,
-    @DefaultValue("PT10M") Duration cleanupInterval,
     @DefaultValue("262144") int maxCodeLength,
     @DefaultValue RateLimit rateLimit,
     @DefaultValue("*") List<String> allowedOrigins

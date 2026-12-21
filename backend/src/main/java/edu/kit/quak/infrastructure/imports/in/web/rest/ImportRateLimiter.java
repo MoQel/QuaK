@@ -25,13 +25,20 @@ public class ImportRateLimiter {
             return true;
         }
         long now = clock.millis();
-        if (windows.size() > MAX_TRACKED_CLIENTS) {
-            windows.values().removeIf(window -> window.isOver(now));
+        if (windows.size() >= MAX_TRACKED_CLIENTS && !windows.containsKey(client)) {
+            makeRoom(now);
         }
         Window window = windows.compute(client, (key, current) ->
             current == null || current.isOver(now) ? new Window(now, 1) : new Window(current.start(), current.count() + 1)
         );
         return window.count() <= limit;
+    }
+
+    private void makeRoom(long now) {
+        windows.values().removeIf(window -> window.isOver(now));
+        if (windows.size() >= MAX_TRACKED_CLIENTS) {
+            windows.clear();
+        }
     }
 
     private record Window(long start, int count) {

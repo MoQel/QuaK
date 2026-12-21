@@ -2,7 +2,7 @@ package edu.kit.quak.integration.imports;
 
 import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.startsWith;
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -20,6 +20,7 @@ import edu.kit.quak.application.imports.ports.out.PendingImportRepositoryPort;
 import edu.kit.quak.core.imports.model.ImportSource;
 import edu.kit.quak.core.imports.model.PendingImport;
 import edu.kit.quak.shared.tags.IntegrationTest;
+import java.time.Duration;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -55,12 +56,12 @@ class ImportApiIntegrationTest {
     @Autowired
     private PlatformTransactionManager transactionManager;
 
-    private static String body(String code) throws Exception {
-        return new ObjectMapper()
+    private String body(String code) {
+        return objectMapper
             .createObjectNode()
             .put("code", code)
             .put("name", "Bell")
-            .set("source", new ObjectMapper().createObjectNode().put("name", "ProvideQ").put("url", FOREIGN_ORIGIN + "/42"))
+            .set("source", objectMapper.createObjectNode().put("name", "ProvideQ").put("url", FOREIGN_ORIGIN + "/42"))
             .toString();
     }
 
@@ -172,7 +173,7 @@ class ImportApiIntegrationTest {
             .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, FOREIGN_ORIGIN))
             .andReturn();
 
-        assertEquals(null, result.getResponse().getHeader(HttpHeaders.ACCESS_CONTROL_ALLOW_CREDENTIALS));
+        assertNull(result.getResponse().getHeader(HttpHeaders.ACCESS_CONTROL_ALLOW_CREDENTIALS));
     }
 
     @Test
@@ -183,5 +184,21 @@ class ImportApiIntegrationTest {
             )
             .andExpect(status().isForbidden());
         mockMvc.perform(get("/api/project")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void cleanup_deletesOnlyExpiredImports() throws Exception {
+        MvcResult result = mockMvc
+            .perform(post("/api/v1/imports").contentType(MediaType.APPLICATION_JSON).content(body("x q[0];")))
+            .andExpect(status().isCreated())
+            .andReturn();
+        String id = objectMapper.readTree(result.getResponse().getContentAsString()).get("id").asText();
+        TransactionTemplate transaction = new TransactionTemplate(transactionManager);
+
+        transaction.executeWithoutResult(tx -> repository.deleteExpiredBefore(Instant.now()));
+        assertTrue(repository.findById(id).isPresent());
+
+        transaction.executeWithoutResult(tx -> repository.deleteExpiredBefore(Instant.now().plus(Duration.ofDays(1))));
+        assertTrue(repository.findById(id).isEmpty());
     }
 }
