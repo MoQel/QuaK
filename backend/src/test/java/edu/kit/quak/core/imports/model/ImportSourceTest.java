@@ -27,11 +27,15 @@ class ImportSourceTest {
     void rejectsNonWebUrl() {
         assertThrows(InvalidImportException.class, () -> new ImportSource("x", "javascript:alert(1)"));
         assertThrows(InvalidImportException.class, () -> new ImportSource("x", "/relative/path"));
-        assertThrows(InvalidImportException.class, () -> new ImportSource("x", "https://a.example/" + "x".repeat(2048)));
+        String tooLongUrl = "https://a.example/" + "x".repeat(2048);
+
+        assertThrows(InvalidImportException.class, () -> new ImportSource("x", tooLongUrl));
     }
 
     @Test
     void rejectsTooLongName() {
-        assertThrows(InvalidImportException.class, () -> new ImportSource("n".repeat(101), null));
+        String tooLongName = "n".repeat(101);
+
+        assertThrows(InvalidImportException.class, () -> new ImportSource(tooLongName, null));
     }
 }

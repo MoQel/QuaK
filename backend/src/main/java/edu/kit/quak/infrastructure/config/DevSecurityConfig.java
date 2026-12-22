@@ -75,7 +75,7 @@ public class DevSecurityConfig {
             .addFilterAfter(new GuestActivityFilter(guestService), AnonymousAuthenticationFilter.class)
             .authorizeHttpRequests(auth ->
                 auth
-                    .requestMatchers(PublicApiPaths.IMPORT_PATTERNS)
+                    .requestMatchers(PublicApiPaths.importPatterns())
                     .permitAll()
                     .requestMatchers(
                         "/",

@@ -55,7 +55,7 @@ export const ImportForm: React.FC<{ pendingImport: ImportResponse }> = ({ pendin
             });
             takeReturnPath();
             await openFileOnNextVisit(claimed.projectId, claimed.fileId, claimed.fileName).catch(() => undefined);
-            navigate(`/project/${claimed.projectId}`, { replace: true });
+            void navigate(`/project/${claimed.projectId}`, { replace: true });
         } catch (err) {
             setError(claimErrorMessage(err));
             setSubmitting(false);

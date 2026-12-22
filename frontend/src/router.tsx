@@ -22,7 +22,7 @@ function LandingOrApplication() {
     useEffect(() => {
         if (pathname !== '/' || !isAuthenticated) return;
         const returnPath = takeReturnPath();
-        if (returnPath) navigate(returnPath, { replace: true });
+        if (returnPath) void navigate(returnPath, { replace: true });
     }, [pathname, isAuthenticated, navigate]);
 
     if (pathname === '/' && !isLoading && !isAuthenticated) {

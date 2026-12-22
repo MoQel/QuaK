@@ -29,7 +29,7 @@ final class CsrfConfigurations {
                 csrf
                     .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
                     .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
-                    .ignoringRequestMatchers(PublicApiPaths.IMPORT_PATTERNS)
+                    .ignoringRequestMatchers(PublicApiPaths.importPatterns())
             )
             .addFilterAfter(new CsrfCookieFilter(), BasicAuthenticationFilter.class);
     }

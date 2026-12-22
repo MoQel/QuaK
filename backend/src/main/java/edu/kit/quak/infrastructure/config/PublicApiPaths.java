@@ -9,12 +9,14 @@ public final class PublicApiPaths {
 
     public static final String IMPORTS = "/api/v1/imports";
 
-    public static final String[] IMPORT_PATTERNS = { IMPORTS, IMPORTS + "/**" };
-
     public static final String IMPORT_TAG_DESCRIPTION =
         "Public API for external applications that open OpenQASM code in QuaK. No authentication required.";
 
     private PublicApiPaths() {}
+
+    public static String[] importPatterns() {
+        return new String[] { IMPORTS, IMPORTS + "/**" };
+    }
 
     /**
      * Registers the import CORS rules on the given source. Call it before registering {@code /**},
@@ -28,7 +30,7 @@ public final class PublicApiPaths {
         configuration.setExposedHeaders(List.of("Location", "Retry-After"));
         configuration.setAllowCredentials(false);
         configuration.setMaxAge(3600L);
-        for (String pattern : IMPORT_PATTERNS) {
+        for (String pattern : importPatterns()) {
             source.registerCorsConfiguration(pattern, configuration);
         }
     }
