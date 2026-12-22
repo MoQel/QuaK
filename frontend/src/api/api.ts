@@ -57,11 +57,14 @@ export class ProblemDetailError extends Error {
 export async function apiRequest<T>(endpoint: string, options: FetchOptions = {}): Promise<T> {
     const url = `${API_BASE_URL}${endpoint}`;
 
-    // Get CSRF token from cookie
-    const csrfToken = document.cookie
-        .split('; ')
-        .find((row) => row.startsWith('XSRF-TOKEN='))
-        ?.split('=')[1];
+    // The CSRF token protects the session cookie, so a request without cookies does not carry it
+    const csrfToken =
+        options.credentials === 'omit'
+            ? undefined
+            : document.cookie
+                  .split('; ')
+                  .find((row) => row.startsWith('XSRF-TOKEN='))
+                  ?.split('=')[1];
 
     const defaultOptions: FetchOptions = {
         credentials: 'include', // Always include session cookie

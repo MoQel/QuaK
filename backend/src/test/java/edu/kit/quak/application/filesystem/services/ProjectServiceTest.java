@@ -84,6 +84,28 @@ class ProjectServiceTest {
     }
 
     @Test
+    void createProjectWithFile_storesOnlyTheGivenFileAndMakesCreatorOwner() {
+        when(repository.save(any(Project.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        File file = new File("bell.qasm", null);
+        byte[] content = { 1, 2, 3 };
+
+        Project result = service.createProjectWithFile(new Project("P1"), file, content, testUser);
+
+        assertEquals(testUser.getId(), result.getOwnerId());
+        assertEquals(List.of(file), result.allFiles());
+        assertEquals(result.getId(), file.getParentId());
+        verify(fileContentRepository).saveContent(file.getId(), content);
+        verify(roleService).assignOwner(result.getId(), testUser.getId());
+    }
+
+    @Test
+    void nextFreeProjectName_numbersNameTheUserAlreadyUses() {
+        when(repository.getProjectsByOwnerId(testUser.getId())).thenReturn(List.of(new Project("Demo", testUser.getId())));
+
+        assertEquals("Demo (2)", service.nextFreeProjectName("Demo", testUser));
+    }
+
+    @Test
     void listProjects_combinesOwnedAndSharedProjects() {
         Project owned = new Project("Own", testUser.getId());
         Project shared = new Project("Shared", UUID.randomUUID());

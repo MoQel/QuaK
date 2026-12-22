@@ -43,16 +43,26 @@ public class FileService extends AbstractFileElementService<File> implements Fil
     public File createFile(File element, String parentId, User user) {
         log.debug("Creating file '{}' in parent '{}' for user '{}'", element.getName(), parentId, user.getId());
         verifyOwnershipByParentId(parentId, user);
+        return addFile(getParentById(parentId), element, new byte[0], user);
+    }
 
+    @Override
+    @Transactional
+    public File createFileWithContent(String name, String parentId, byte[] content, User user) {
+        log.debug("Creating file '{}' with content in parent '{}' for user '{}'", name, parentId, user.getId());
+        verifyOwnershipByParentId(parentId, user);
         FileElementContainer parent = getParentById(parentId);
+        return addFile(parent, new File(parent.nextFreeChildName(name), parentId), content, user);
+    }
+
+    private File addFile(FileElementContainer parent, File element, byte[] content, User user) {
         parent.addChild(element);
         FileElementContainer savedParent = delegator.save(parent);
-        // Create initially empty content entry
         File createdFile = findElementInParent(savedParent, element.getId());
-        contentRepository.saveContent(createdFile.getId(), new byte[0]);
-        delegator.touchRootProject(parentId);
+        contentRepository.saveContent(createdFile.getId(), content);
+        delegator.touchRootProject(parent.getId());
 
-        log.info("File created. fileId={}, parentId={}, userId={}", createdFile.getId(), parentId, user.getId());
+        log.info("File created. fileId={}, parentId={}, userId={}", createdFile.getId(), parent.getId(), user.getId());
         return createdFile;
     }
 

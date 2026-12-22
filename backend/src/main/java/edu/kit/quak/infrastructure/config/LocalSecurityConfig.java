@@ -1,5 +1,6 @@
 package edu.kit.quak.infrastructure.config;
 
+import edu.kit.quak.infrastructure.imports.config.ImportProperties;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -39,6 +40,12 @@ public class LocalSecurityConfig {
     @Value("${app.local.username:admin}")
     private String localUsername;
 
+    private final ImportProperties importProperties;
+
+    public LocalSecurityConfig(ImportProperties importProperties) {
+        this.importProperties = importProperties;
+    }
+
     @Bean
     public SecurityFilterChain localSecurityFilterChain(HttpSecurity http) throws Exception {
         CsrfConfigurations.cookieCsrf(http)
@@ -51,7 +58,7 @@ public class LocalSecurityConfig {
 
     @Bean
     public CorsConfigurationSource localCorsConfigurationSource() {
-        return CorsConfigurations.allowingOrigins(frontendUrl);
+        return CorsConfigurations.allowingOrigins(importProperties.allowedOrigins(), frontendUrl);
     }
 
     private static class LocalAuthenticationFilter extends OncePerRequestFilter {

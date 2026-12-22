@@ -1,4 +1,5 @@
-import { createBrowserRouter, RouteObject, useLocation } from 'react-router-dom';
+import { useEffect } from 'react';
+import { createBrowserRouter, RouteObject, useLocation, useNavigate } from 'react-router-dom';
 import Project from './App';
 import LandingPage from './pages/LandingPageAlternative';
 import LogIn from './pages/LogIn';
@@ -6,6 +7,8 @@ import Home from './pages/Home.tsx';
 import Profile from './pages/Profile';
 import Settings from './pages/Settings';
 import { QuantumErrorPage, RouteErrorPage } from './pages/error/QuantumErrorPage';
+import ImportPage from './pages/import/ImportPage';
+import { takeReturnPath } from './components/auth/returnPath';
 import Layout from './components/Layout';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
@@ -14,6 +17,13 @@ import { ProtectedRoute } from './components/ProtectedRoute';
 function LandingOrApplication() {
     const { isAuthenticated, isLoading } = useAuth();
     const { pathname } = useLocation();
+    const navigate = useNavigate();
+
+    useEffect(() => {
+        if (pathname !== '/' || !isAuthenticated) return;
+        const returnPath = takeReturnPath();
+        if (returnPath) void navigate(returnPath, { replace: true });
+    }, [pathname, isAuthenticated, navigate]);
 
     if (pathname === '/' && !isLoading && !isAuthenticated) {
         return <LandingPage />;
@@ -33,6 +43,15 @@ const routes: RouteObject[] = [
         element: (
             <AuthProvider>
                 <LogIn />
+            </AuthProvider>
+        ),
+    },
+    {
+        path: '/import/:importId',
+        errorElement: <RouteErrorPage />,
+        element: (
+            <AuthProvider>
+                <ImportPage />
             </AuthProvider>
         ),
     },

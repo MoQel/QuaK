@@ -2,15 +2,15 @@ import React, { useEffect, useState } from 'react';
 import { ArrowLeft, UserRound } from 'lucide-react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import { ProviderLoginButtons } from '@/components/auth/ProviderLoginButtons';
 import { GUEST_DATA_NOTICE } from '@/components/guest/guestNotice';
 import { Separator } from '@quak/ui/separator';
 import { LandingAlert } from '@/components/landing/LandingAlert';
 import { LandingButton } from '@/components/landing/LandingButton';
-import { GithubMark, GoogleMark } from '@/components/brand/BrandMarks';
 import './LandingPageAlternative.css';
 
 export const LoginOptions: React.FC = () => {
-    const { login, guestEnabled, signInAsGuest } = useAuth();
+    const { guestEnabled, signInAsGuest } = useAuth();
     const [guestPending, setGuestPending] = useState(false);
     const [guestError, setGuestError] = useState<string | null>(null);
 
@@ -27,14 +27,7 @@ export const LoginOptions: React.FC = () => {
 
     return (
         <div className="space-y-3">
-            <LandingButton variant="light" onClick={() => login('google')}>
-                <GoogleMark />
-                Continue with Google
-            </LandingButton>
-            <LandingButton variant="dark" onClick={() => login('github')}>
-                <GithubMark />
-                Continue with GitHub
-            </LandingButton>
+            <ProviderLoginButtons />
             {guestEnabled && (
                 <>
                     <div className="flex items-center gap-3 py-1 text-xs text-landing-ink-muted" aria-hidden="true">

@@ -3,56 +3,7 @@ import { api } from '@/api/api.ts';
 import { useAppDispatch } from '@/hooks/useAppDispatch.ts';
 import { useAppSelector } from '@/hooks/useAppSelector.ts';
 import { restoreTabs } from '@/store/tabs/tabsSlice.ts';
-import { EditorGroup, Tab } from '@/store/tabs/tabsTypes.ts';
-
-interface EditorStateResponse {
-    projectId: string;
-    tabsJson: string | null;
-}
-
-interface PersistedTabs {
-    groups: EditorGroup[];
-    activeGroupId: string;
-}
-
-const isTab = (value: unknown): value is Tab => {
-    if (!value || typeof value !== 'object') return false;
-    const tab = value as Tab;
-    return typeof tab.id === 'string' && typeof tab.title === 'string' && typeof tab.language === 'string';
-};
-
-const isEditorGroup = (value: unknown): value is EditorGroup => {
-    if (!value || typeof value !== 'object') return false;
-    const group = value as EditorGroup;
-    return (
-        typeof group.id === 'string' &&
-        (group.activeTabId === null || typeof group.activeTabId === 'string') &&
-        Array.isArray(group.openTabs) &&
-        group.openTabs.every(isTab)
-    );
-};
-
-const isPersistedTabs = (value: unknown): value is PersistedTabs => {
-    if (!value || typeof value !== 'object') return false;
-    const persisted = value as PersistedTabs;
-    return (
-        typeof persisted.activeGroupId === 'string' &&
-        Array.isArray(persisted.groups) &&
-        persisted.groups.every(isEditorGroup)
-    );
-};
-
-const parsePersistedTabs = (tabsJson: string | null): PersistedTabs | null => {
-    if (!tabsJson) return null;
-
-    try {
-        const parsed: unknown = JSON.parse(tabsJson);
-        if (isPersistedTabs(parsed)) return parsed;
-    } catch (error) {
-        console.warn('Failed to parse persisted editor state', error);
-    }
-    return null;
-};
+import { EditorStateResponse, parsePersistedTabs, PersistedTabs } from '@/store/tabs/persistedTabs.ts';
 
 const writeEditorState = (projectId: string, tabs: PersistedTabs) => {
     api.put(`/api/editor-state/${projectId}`, { tabsJson: JSON.stringify(tabs) }).catch((error) =>

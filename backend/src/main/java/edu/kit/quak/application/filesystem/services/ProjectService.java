@@ -47,13 +47,20 @@ public class ProjectService implements ProjectServicePort {
 
     @Override
     public Project createProject(Project container, User user) {
-        log.info("Creating project '{}' for user '{}'", container.getName(), user.getId());
-        ProjectNaming.ensureAvailable(container.getName(), repository.getProjectsByOwnerId(user.getId()));
+        return create(Project.create(container.getName(), user.getId()), INITIAL_FILE_CONTENT, user);
+    }
 
-        Project project = repository.save(Project.create(container.getName(), user.getId()));
-        project.allFiles().forEach(file -> fileContentRepository.saveContent(file.getId(), INITIAL_FILE_CONTENT));
-        roleService.assignOwner(project.getId(), user.getId());
-        return project;
+    @Override
+    public Project createProjectWithFile(Project container, File file, byte[] content, User user) {
+        Project project = new Project(container.getName(), user.getId());
+        project.addChild(file);
+        return create(project, content, user);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public String nextFreeProjectName(String name, User user) {
+        return ProjectNaming.nextFreeName(name, repository.getProjectsByOwnerId(user.getId()));
     }
 
     @Override
@@ -113,6 +120,16 @@ public class ProjectService implements ProjectServicePort {
 
         // Merge both lists, avoiding duplicates
         return Stream.concat(ownedProjects.stream(), viewerProjects.stream()).distinct().toList();
+    }
+
+    private Project create(Project newProject, byte[] fileContent, User user) {
+        log.info("Creating project '{}' for user '{}'", newProject.getName(), user.getId());
+        ProjectNaming.ensureAvailable(newProject.getName(), repository.getProjectsByOwnerId(user.getId()));
+
+        Project project = repository.save(newProject);
+        project.allFiles().forEach(file -> fileContentRepository.saveContent(file.getId(), fileContent));
+        roleService.assignOwner(project.getId(), user.getId());
+        return project;
     }
 
     /** Deletes the project with its file contents; other contexts remove their data on the published event. */

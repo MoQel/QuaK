@@ -38,6 +38,9 @@ tags:
   description: Authentication and user session management endpoints
 - name: Project Roles
   description: Project role management operations
+- name: Import
+  description: Public API for external applications that open OpenQASM code in QuaK.
+    No authentication required.
 - name: Directories
   description: Directory management operations
 - name: Editor State
@@ -230,6 +233,63 @@ paths:
                 $ref: "#/components/schemas/ProblemDetail"
         "204":
           description: No Content
+  /api/v1/imports:
+    post:
+      tags:
+      - Import
+      summary: Hand over OpenQASM code
+      description: |-
+        Stores the code for a limited time, 30 minutes by default. Open the returned `openUrl` in the user's browser to let them add the code to a project. The import can be opened once.
+
+        The code is not checked against the OpenQASM grammar here. QuaK shows any errors once the user opens the file.
+
+        Send the request without credentials. The endpoint is rate limited per client address.
+      operationId: createImport
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateImportRequest"
+        required: true
+      responses:
+        "201":
+          description: "Import created, its URL is in the Location header"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportResponse"
+        "400":
+          description: Malformed JSON or missing code
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "413":
+          description: "The code is longer than allowed, the limit is in `maxLength`"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "415":
+          description: The request is not application/json
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "422":
+          description: "The name, file name or source URL is invalid"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "429":
+          description: "Too many imports from this client, retry after the number\
+            \ of seconds in Retry-After"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+      security: []
   /api/project/{pId}/roles:
     get:
       tags:
@@ -407,6 +467,46 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ProjectDetailsResponse"
+  /api/imports/{id}/claim:
+    post:
+      tags:
+      - Import
+      summary: Add a pending import to a project
+      description: Saves the code as a file in a new or an existing project of the
+        signed-in user. The import cannot be claimed again afterwards. Existing names
+        get a numbered suffix.
+      operationId: claimImport
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClaimImportRequest"
+        required: true
+      responses:
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClaimImportResponse"
   /api/file/:
     post:
       tags:
@@ -1154,6 +1254,39 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/DirectoryDetailsResponse"
+  /api/v1/imports/{id}:
+    get:
+      tags:
+      - Import
+      summary: Get a pending import
+      description: Returns the metadata of an import that was not opened yet.
+      operationId: getImport
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: The import is waiting to be opened
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportResponse"
+        "404":
+          description: No import with this id exists
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "410":
+          description: The import expired or was already opened
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+      security: []
   /api/users/search:
     get:
       tags:
@@ -1847,6 +1980,78 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/LoopBlockDto"
+    CreateImportRequest:
+      type: object
+      description: OpenQASM code to open in QuaK.
+      properties:
+        code:
+          type: string
+          description: "OpenQASM source, stored unchanged. Limited to 262144 characters\
+            \ by default."
+          example: |
+            OPENQASM 3.0;
+            include "stdgates.inc";
+            qubit[2] q;
+            bit[2] c;
+            h q[0];
+            cx q[0], q[1];
+            c = measure q;
+        name:
+          type: string
+          description: "Name of the project QuaK suggests, at most 100 characters.\
+            \ Defaults to the file name without extension, or to \"Imported circuit\"\
+            ."
+          example: MaxCut QAOA
+        fileName:
+          type: string
+          description: Name of the file created in the project. The .qasm extension
+            is added when missing. Must not contain path separators. Defaults to the
+            name.
+          example: maxcut.qasm
+        source:
+          $ref: "#/components/schemas/ImportSourceDto"
+      required:
+      - code
+    ImportSourceDto:
+      type: object
+      description: The application the code comes from. QuaK shows it to the user
+        and links back to the URL.
+      properties:
+        name:
+          type: string
+          description: "Display name of the application, at most 100 characters."
+          example: ProvideQ
+        url:
+          type: string
+          description: "Absolute http(s) URL of the page the code was exported from,\
+            \ at most 2048 characters."
+          example: https://provideq.example.org/solve/max-cut/42
+    ImportResponse:
+      type: object
+      description: A pending import that waits to be opened in the user's browser.
+      properties:
+        id:
+          type: string
+          description: Unguessable id of the import.
+          example: Zk3J9qT2x0bVv7mY1sQe8w
+        openUrl:
+          type: string
+          description: Page to open in the user's browser. QuaK uses their existing
+            session or lets them continue as a guest.
+          example: https://quak.example.org/import/Zk3J9qT2x0bVv7mY1sQe8w
+        expiresAt:
+          type: string
+          format: date-time
+          description: When the import stops being available.
+          example: 2026-11-18T15:30:00Z
+        name:
+          type: string
+          example: MaxCut QAOA
+        fileName:
+          type: string
+          example: maxcut.qasm
+        source:
+          $ref: "#/components/schemas/ImportSourceDto"
     ProjectRoleRequest:
       type: object
       properties:
@@ -1915,6 +2120,34 @@ components:
           type: string
         emailVerified:
           type: boolean
+    ClaimImportRequest:
+      type: object
+      description: Where to add an import.
+      properties:
+        target:
+          type: string
+          enum:
+          - NEW_PROJECT
+          - EXISTING_PROJECT
+        projectName:
+          type: string
+          description: Name of the new project. Defaults to the import's name.
+          example: MaxCut QAOA
+        projectId:
+          type: string
+          description: "Project to add the file to, required for EXISTING_PROJECT."
+          example: p-0b5c...
+      required:
+      - target
+    ClaimImportResponse:
+      type: object
+      properties:
+        projectId:
+          type: string
+        fileId:
+          type: string
+        fileName:
+          type: string
     CreateFileRequest:
       type: object
       properties:

@@ -2,6 +2,7 @@ package edu.kit.quak.infrastructure.config;
 
 import edu.kit.quak.application.user.ports.in.GuestServicePort;
 import edu.kit.quak.application.user.ports.in.OAuthSignInServicePort;
+import edu.kit.quak.infrastructure.imports.config.ImportProperties;
 import edu.kit.quak.infrastructure.user.in.web.security.GuestActivityFilter;
 import edu.kit.quak.infrastructure.user.in.web.security.GuestSessionAuthenticator;
 import edu.kit.quak.infrastructure.user.in.web.security.OAuth2LoginSuccessHandler;
@@ -55,9 +56,11 @@ public class DevSecurityConfig {
     private String frontendUrl;
 
     private final OAuthSignInServicePort signInService;
+    private final ImportProperties importProperties;
 
-    public DevSecurityConfig(OAuthSignInServicePort signInService) {
+    public DevSecurityConfig(OAuthSignInServicePort signInService, ImportProperties importProperties) {
         this.signInService = signInService;
+        this.importProperties = importProperties;
     }
 
     @Bean
@@ -72,6 +75,8 @@ public class DevSecurityConfig {
             .addFilterAfter(new GuestActivityFilter(guestService), AnonymousAuthenticationFilter.class)
             .authorizeHttpRequests(auth ->
                 auth
+                    .requestMatchers(PublicApiPaths.importPatterns())
+                    .permitAll()
                     .requestMatchers(
                         "/",
                         "/login/**",
@@ -129,6 +134,6 @@ public class DevSecurityConfig {
 
     @Bean
     public CorsConfigurationSource devCorsConfigurationSource() {
-        return CorsConfigurations.allowingOrigins(frontendUrl, "http://localhost:8080");
+        return CorsConfigurations.allowingOrigins(importProperties.allowedOrigins(), frontendUrl, "http://localhost:8080");
     }
 }

@@ -124,6 +124,10 @@ The production setup serves the frontend from the backend. Users sign in with Go
 
     QuaK listens on port `8080`. Put a reverse proxy with TLS in front of it, so users reach it over HTTPS at `FRONTEND_URL`. The proxy has to pass the `X-Forwarded-*` headers, QuaK builds the callback URLs from them.
 
+### Import API
+
+External applications can open OpenQASM code in QuaK through the public endpoint `POST /api/v1/imports`. The [integration guide](docs/api/import.md) describes the flow and the `IMPORT_*` variables that tune it.
+
 ## Contributing
 
 Please read [CONTRIBUTING.md](CONTRIBUTING.md). Contributions written with an AI assistant follow the conventions in [AGENTS.md](AGENTS.md).
