@@ -11,7 +11,7 @@ public record ImportSource(String name, String url) {
     public static final ImportSource UNKNOWN = new ImportSource(null, null);
 
     public ImportSource {
-        name = ImportText.trimToNull(name);
+        name = ImportText.singleLineOrNull(name);
         url = ImportText.trimToNull(url);
         if (name != null && name.length() > MAX_NAME_LENGTH) {
             throw new InvalidImportException("The source name must not be longer than %d characters.".formatted(MAX_NAME_LENGTH));

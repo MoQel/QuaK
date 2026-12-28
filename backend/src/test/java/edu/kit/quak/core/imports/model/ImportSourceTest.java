@@ -16,6 +16,11 @@ class ImportSourceTest {
     }
 
     @Test
+    void keepsTheNameOnOneLine() {
+        assertEquals("ProvideQ forged log line", new ImportSource("ProvideQ\r\nforged log line", null).name());
+    }
+
+    @Test
     void acceptsWebUrl() {
         ImportSource source = new ImportSource(" ProvideQ ", "https://provideq.example.org/x");
 

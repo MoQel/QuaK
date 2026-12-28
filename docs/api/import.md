@@ -25,7 +25,7 @@ sequenceDiagram
 ```
 
 1. **Send the code.** `POST /api/v1/imports` stores the code for 30 minutes. QuaK does not check it against the OpenQASM grammar.
-2. **Open `openUrl`.** Navigate the user's browser to the returned URL. QuaK shows the code and lets the user choose where to save it. Users who are not signed in continue as a guest without any login, or sign in first and come back to the import. If an operator disabled guest accounts, users have to sign in.
+2. **Open `openUrl`.** Navigate the user's browser to the returned URL. QuaK shows the file name and the source, and lets the user choose where to save it. Users who are not signed in continue as a guest without any login, or sign in first and come back to the import. If an operator disabled guest accounts, users have to sign in.
 
 Each import can be opened once. After that or after the link expired `GET /api/v1/imports/{id}` answers `410 Gone`, and `404 Not Found` once QuaK has deleted the expired import.
 
@@ -72,6 +72,7 @@ Browsers block pop-ups that are not opened directly by a click. Open the tab syn
 ```js
 async function openInQuak(code) {
     const tab = window.open('about:blank', '_blank');
+    if (!tab) throw new Error('Allow pop-ups to open the code in QuaK.');
     try {
         const response = await fetch('https://quak.example.org/api/v1/imports', {
             method: 'POST',
@@ -79,10 +80,7 @@ async function openInQuak(code) {
             body: JSON.stringify({ code, source: { name: 'ProvideQ', url: location.href } }),
         });
         const body = await response.json();
-        if (!response.ok) {
-            tab.close();
-            throw new Error(body.detail);
-        }
+        if (!response.ok) throw new Error(body.detail);
         tab.opener = null;
         tab.location = body.openUrl;
     } catch (error) {

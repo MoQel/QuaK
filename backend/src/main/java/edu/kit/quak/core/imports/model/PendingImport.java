@@ -102,7 +102,7 @@ public record PendingImport(
     }
 
     public String projectName(String requestedName) {
-        String requested = ImportText.trimToNull(requestedName);
+        String requested = ImportText.singleLineOrNull(requestedName);
         if (requested == null) {
             return name;
         }
@@ -111,7 +111,7 @@ public record PendingImport(
     }
 
     private static String normalizeName(String name, String fileName) {
-        String trimmed = ImportText.trimToNull(name);
+        String trimmed = ImportText.singleLineOrNull(name);
         if (trimmed == null) {
             trimmed = fileName == null ? DEFAULT_NAME : fileName.substring(0, fileName.length() - FILE_EXTENSION.length());
         }
@@ -153,7 +153,8 @@ public record PendingImport(
         }
         int maxBase = MAX_NAME_LENGTH - FILE_EXTENSION.length();
         if (base.length() > maxBase) {
-            base = base.substring(0, maxBase);
+            boolean splitsSurrogatePair = Character.isHighSurrogate(base.charAt(maxBase - 1));
+            base = base.substring(0, splitsSurrogatePair ? maxBase - 1 : maxBase);
         }
         return base + FILE_EXTENSION;
     }

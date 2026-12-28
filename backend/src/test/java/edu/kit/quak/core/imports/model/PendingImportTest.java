@@ -63,6 +63,13 @@ class PendingImportTest {
     }
 
     @Test
+    void create_shortensTheDerivedFileNameWithoutSplittingAnEmoji() {
+        String base = "n".repeat(94);
+
+        assertEquals(base + ".qasm", create(CODE, base + "🚀", null).fileName());
+    }
+
+    @Test
     void create_keepsCodeThatIsNotValidOpenQasm() {
         String code = "OPENQASM 3.0;\nqubit q\nh q;\n";
 
