@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.startsWith;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.unauthenticated;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -28,6 +29,10 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.TestingAuthenticationToken;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextImpl;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -88,6 +93,28 @@ class ImportApiIntegrationTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.id").value(id))
             .andExpect(jsonPath("$.openUrl", endsWith("/import/" + id)));
+    }
+
+    @Test
+    void create_ignoresTheSessionOfTheCaller() throws Exception {
+        SecurityContext signedIn = new SecurityContextImpl(new TestingAuthenticationToken("user", null, "ROLE_USER"));
+        mockMvc
+            .perform(
+                post("/api/v1/imports")
+                    .sessionAttr(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, signedIn)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(body(BELL))
+            )
+            .andExpect(status().isCreated())
+            .andExpect(unauthenticated());
+    }
+
+    @Test
+    void create_setsNoCookies() throws Exception {
+        mockMvc
+            .perform(post("/api/v1/imports").contentType(MediaType.APPLICATION_JSON).content(body(BELL)))
+            .andExpect(status().isCreated())
+            .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE));
     }
 
     @Test

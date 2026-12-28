@@ -2,7 +2,6 @@ package edu.kit.quak.infrastructure.config;
 
 import edu.kit.quak.application.user.ports.in.GuestServicePort;
 import edu.kit.quak.application.user.ports.in.OAuthSignInServicePort;
-import edu.kit.quak.infrastructure.imports.config.ImportProperties;
 import edu.kit.quak.infrastructure.user.in.web.security.GuestActivityFilter;
 import edu.kit.quak.infrastructure.user.in.web.security.GuestSessionAuthenticator;
 import edu.kit.quak.infrastructure.user.in.web.security.OAuth2LoginSuccessHandler;
@@ -42,12 +41,6 @@ public class SecurityConfig {
     @Value("${app.frontend.url}")
     private String frontendUrl;
 
-    private final ImportProperties importProperties;
-
-    public SecurityConfig(ImportProperties importProperties) {
-        this.importProperties = importProperties;
-    }
-
     @Bean
     public SecurityFilterChain securityFilterChain(
         HttpSecurity http,
@@ -62,8 +55,6 @@ public class SecurityConfig {
             .addFilterAfter(new GuestActivityFilter(guestService), AnonymousAuthenticationFilter.class)
             .authorizeHttpRequests(auth ->
                 auth
-                    .requestMatchers(PublicApiPaths.importPatterns())
-                    .permitAll()
                     .requestMatchers(
                         "/",
                         "/project/**",
@@ -176,6 +167,6 @@ public class SecurityConfig {
 
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
-        return CorsConfigurations.allowingOrigins(importProperties.allowedOrigins(), frontendUrl);
+        return CorsConfigurations.allowingOrigins(frontendUrl);
     }
 }
