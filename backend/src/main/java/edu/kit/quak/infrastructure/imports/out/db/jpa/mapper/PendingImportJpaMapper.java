@@ -18,7 +18,6 @@ public interface PendingImportJpaMapper {
 
     @Mapping(target = "sourceName", source = "source.name")
     @Mapping(target = "sourceUrl", source = "source.url")
-    @Mapping(target = "version", ignore = true)
     JpaPendingImport toJpa(PendingImport pendingImport);
 
     @InheritConfiguration(name = "toJpa")

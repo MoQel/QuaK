@@ -1,6 +1,5 @@
 package edu.kit.quak.infrastructure.imports.out.db.jpa;
 
-import edu.kit.quak.application.common.exceptions.ConcurrentUpdateException;
 import edu.kit.quak.application.imports.ports.out.PendingImportRepositoryPort;
 import edu.kit.quak.core.imports.model.PendingImport;
 import edu.kit.quak.infrastructure.imports.out.db.jpa.entity.JpaPendingImport;
@@ -8,7 +7,6 @@ import edu.kit.quak.infrastructure.imports.out.db.jpa.mapper.PendingImportJpaMap
 import edu.kit.quak.infrastructure.imports.out.db.jpa.repository.SpringDataPendingImportRepository;
 import java.time.Instant;
 import java.util.Optional;
-import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -31,16 +29,17 @@ public class PendingImportJpaAdapter implements PendingImportRepositoryPort {
                 return existing;
             })
             .orElseGet(() -> mapper.toJpa(pendingImport));
-        try {
-            return mapper.toDomain(repository.saveAndFlush(entity));
-        } catch (ObjectOptimisticLockingFailureException e) {
-            throw new ConcurrentUpdateException("Import", pendingImport.id(), e);
-        }
+        return mapper.toDomain(repository.save(entity));
     }
 
     @Override
     public Optional<PendingImport> findById(String id) {
         return repository.findById(id).map(mapper::toDomain);
+    }
+
+    @Override
+    public Optional<PendingImport> findByIdForUpdate(String id) {
+        return repository.findWithLockById(id).map(mapper::toDomain);
     }
 
     @Override

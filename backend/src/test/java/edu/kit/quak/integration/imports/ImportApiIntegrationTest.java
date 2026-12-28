@@ -3,7 +3,6 @@ package edu.kit.quak.integration.imports;
 import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.startsWith;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.unauthenticated;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -15,7 +14,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import edu.kit.quak.application.common.exceptions.ConcurrentUpdateException;
 import edu.kit.quak.application.imports.ports.in.ImportServicePort;
 import edu.kit.quak.application.imports.ports.out.PendingImportRepositoryPort;
 import edu.kit.quak.core.imports.model.ImportSource;
@@ -36,7 +34,6 @@ import org.springframework.security.web.context.HttpSessionSecurityContextReposi
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @IntegrationTest
@@ -168,23 +165,6 @@ class ImportApiIntegrationTest {
 
         assertTrue(importService.deleteExpired() >= 1);
         assertTrue(repository.findById("expired-id").isEmpty());
-    }
-
-    @Test
-    void save_staleClaim_isRejectedAsConcurrentUpdate() {
-        Instant now = Instant.now();
-        repository.save(new PendingImport("race-id", BELL, "Race", "race.qasm", ImportSource.UNKNOWN, now, now.plusSeconds(600), null));
-        TransactionTemplate outer = new TransactionTemplate(transactionManager);
-        TransactionTemplate inner = new TransactionTemplate(transactionManager);
-        inner.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
-
-        assertThrows(ConcurrentUpdateException.class, () ->
-            outer.executeWithoutResult(status -> {
-                PendingImport loaded = repository.findById("race-id").orElseThrow();
-                inner.executeWithoutResult(innerStatus -> repository.save(repository.findById("race-id").orElseThrow().claim(now)));
-                repository.save(loaded.claim(now));
-            })
-        );
     }
 
     @Test

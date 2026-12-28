@@ -6,7 +6,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import edu.kit.quak.application.common.exceptions.ConcurrentUpdateException;
 import edu.kit.quak.core.imports.exceptions.ImportTooLargeException;
 import edu.kit.quak.infrastructure.imports.exceptions.ImportRateLimitExceededException;
 import edu.kit.quak.shared.tags.UnitTest;
@@ -69,11 +68,6 @@ class GlobalExceptionHandlerTest {
             throw new ImportRateLimitExceededException(Duration.ofMinutes(1));
         }
 
-        @GetMapping("/api/concurrent")
-        String concurrent() {
-            throw new ConcurrentUpdateException("Import", "id", null);
-        }
-
         @GetMapping("/api/rejected")
         String rejected() {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown role: ADMIN");
@@ -95,11 +89,6 @@ class GlobalExceptionHandlerTest {
     @Test
     void rateLimitedImport_saysWhenToRetry() throws Exception {
         mockMvc.perform(get("/api/too-many")).andExpect(status().isTooManyRequests()).andExpect(header().string("Retry-After", "60"));
-    }
-
-    @Test
-    void concurrentUpdate_isAConflict() throws Exception {
-        mockMvc.perform(get("/api/concurrent")).andExpect(status().isConflict());
     }
 
     @Test

@@ -1,6 +1,5 @@
 package edu.kit.quak.application.imports.services;
 
-import edu.kit.quak.application.common.exceptions.ConcurrentUpdateException;
 import edu.kit.quak.application.filesystem.ports.in.FileServicePort;
 import edu.kit.quak.application.filesystem.ports.in.ProjectServicePort;
 import edu.kit.quak.application.imports.exceptions.ImportNotFoundException;
@@ -11,7 +10,6 @@ import edu.kit.quak.application.imports.ports.in.ImportTarget;
 import edu.kit.quak.application.imports.ports.out.PendingImportRepositoryPort;
 import edu.kit.quak.core.filesystem.model.File;
 import edu.kit.quak.core.filesystem.model.Project;
-import edu.kit.quak.core.imports.exceptions.ImportGoneException;
 import edu.kit.quak.core.imports.model.ImportPolicy;
 import edu.kit.quak.core.imports.model.ImportSource;
 import edu.kit.quak.core.imports.model.PendingImport;
@@ -71,14 +69,15 @@ public class ImportService implements ImportServicePort {
     @Override
     @Transactional(readOnly = true)
     public PendingImport get(String id) {
-        PendingImport pendingImport = find(id);
+        PendingImport pendingImport = repository.findById(id).orElseThrow(() -> new ImportNotFoundException(id));
         pendingImport.ensureAvailable(clock.instant());
         return pendingImport;
     }
 
     @Override
     public ClaimImportResult claim(String id, ImportTarget target, User user) {
-        PendingImport pendingImport = markClaimed(find(id));
+        PendingImport openImport = repository.findByIdForUpdate(id).orElseThrow(() -> new ImportNotFoundException(id));
+        PendingImport pendingImport = repository.save(openImport.claim(clock.instant()));
         ClaimImportResult result = switch (target) {
             case ImportTarget.NewProject(String projectName) -> claimIntoNewProject(pendingImport, projectName, user);
             case ImportTarget.ExistingProject(String projectId) -> claimIntoProject(pendingImport, projectId, user);
@@ -94,18 +93,6 @@ public class ImportService implements ImportServicePort {
             log.info("Deleted {} expired imports", deleted);
         }
         return deleted;
-    }
-
-    private PendingImport markClaimed(PendingImport pendingImport) {
-        try {
-            return repository.save(pendingImport.claim(clock.instant()));
-        } catch (ConcurrentUpdateException e) {
-            throw ImportGoneException.alreadyOpened();
-        }
-    }
-
-    private PendingImport find(String id) {
-        return repository.findById(id).orElseThrow(() -> new ImportNotFoundException(id));
     }
 
     private ClaimImportResult claimIntoNewProject(PendingImport pendingImport, String requestedName, User user) {

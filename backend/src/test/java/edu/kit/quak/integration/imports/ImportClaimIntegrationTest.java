@@ -15,6 +15,13 @@ import edu.kit.quak.infrastructure.user.out.db.jpa.entity.JpaUser;
 import edu.kit.quak.infrastructure.user.out.db.jpa.repository.SpringDataUserRepository;
 import edu.kit.quak.shared.tags.IntegrationTest;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -139,6 +146,33 @@ class ImportClaimIntegrationTest {
             )
             .andExpect(status().isGone());
         mockMvc.perform(get("/api/v1/imports/{id}", importId)).andExpect(status().isGone());
+    }
+
+    @Test
+    void claim_concurrently_succeedsOnlyOnce() throws Exception {
+        String importId = createImport("Race");
+        Callable<Integer> claim = () ->
+            mockMvc
+                .perform(
+                    post("/api/imports/{id}/claim", importId)
+                        .with(user())
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{ \"target\": \"NEW_PROJECT\" }")
+                )
+                .andReturn()
+                .getResponse()
+                .getStatus();
+
+        List<Integer> statuses = new ArrayList<>();
+        try (ExecutorService executor = Executors.newFixedThreadPool(4)) {
+            for (Future<Integer> status : executor.invokeAll(Collections.nCopies(4, claim))) {
+                statuses.add(status.get());
+            }
+        }
+
+        Collections.sort(statuses);
+        assertEquals(List.of(201, 410, 410, 410), statuses);
     }
 
     @Test

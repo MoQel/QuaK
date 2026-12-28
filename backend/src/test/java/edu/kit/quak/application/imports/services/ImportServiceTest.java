@@ -11,7 +11,6 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import edu.kit.quak.application.common.exceptions.AccessDeniedException;
-import edu.kit.quak.application.common.exceptions.ConcurrentUpdateException;
 import edu.kit.quak.application.filesystem.ports.in.FileServicePort;
 import edu.kit.quak.application.filesystem.ports.in.ProjectServicePort;
 import edu.kit.quak.application.imports.exceptions.ImportNotFoundException;
@@ -154,7 +153,7 @@ class ImportServiceTest {
     }
 
     private void openImport() {
-        when(repository.findById("id")).thenReturn(Optional.of(pendingImport(NOW.plusSeconds(60), null)));
+        when(repository.findByIdForUpdate("id")).thenReturn(Optional.of(pendingImport(NOW.plusSeconds(60), null)));
         saveReturnsArgument();
     }
 
@@ -211,9 +210,8 @@ class ImportServiceTest {
     }
 
     @Test
-    void claim_alreadyClaimedConcurrently_throwsGone() {
-        when(repository.findById("id")).thenReturn(Optional.of(pendingImport(NOW.plusSeconds(60), null)));
-        when(repository.save(any())).thenThrow(new ConcurrentUpdateException("Import", "id", null));
+    void claim_alreadyClaimed_throwsGone() {
+        when(repository.findByIdForUpdate("id")).thenReturn(Optional.of(pendingImport(NOW.plusSeconds(60), NOW)));
 
         ImportTarget target = new ImportTarget.NewProject(null);
 

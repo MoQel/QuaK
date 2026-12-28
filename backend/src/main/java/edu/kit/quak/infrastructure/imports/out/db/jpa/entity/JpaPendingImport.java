@@ -6,10 +6,10 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.Lob;
 import jakarta.persistence.Table;
-import jakarta.persistence.Version;
 import java.time.Instant;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.Length;
 
 @Getter
 @Setter
@@ -21,7 +21,7 @@ public class JpaPendingImport {
     private String id;
 
     @Lob
-    @Column(nullable = false)
+    @Column(nullable = false, length = Length.LONG32)
     private String code;
 
     @Column(nullable = false)
@@ -42,7 +42,4 @@ public class JpaPendingImport {
     private Instant expiresAt;
 
     private Instant claimedAt;
-
-    @Version
-    private Long version;
 }

@@ -2,7 +2,6 @@ package edu.kit.quak.infrastructure;
 
 import edu.kit.quak.application.circuit.exceptions.QasmParseException;
 import edu.kit.quak.application.common.exceptions.AccessDeniedException;
-import edu.kit.quak.application.common.exceptions.ConcurrentUpdateException;
 import edu.kit.quak.application.common.exceptions.ResourceNotFoundException;
 import edu.kit.quak.application.user.exceptions.UserNotFoundException;
 import edu.kit.quak.core.circuit.exceptions.CircuitComponentNotFoundException;
@@ -107,19 +106,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         problem.setTitle("Resource Not Found");
         problem.setProperty("resourceType", ex.getResourceType());
         problem.setProperty("resourceId", ex.getResourceId());
-        return problem;
-    }
-
-    /**
-     * Handles a record that another request changed in the meantime.
-     * Mapped to 409 Conflict.
-     */
-    @ExceptionHandler(ConcurrentUpdateException.class)
-    public ProblemDetail handleConcurrentUpdate(ConcurrentUpdateException ex) {
-        log.warn("Concurrent update: {}", ex.getMessage());
-
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
-        problem.setTitle("Concurrent Update");
         return problem;
     }
 
