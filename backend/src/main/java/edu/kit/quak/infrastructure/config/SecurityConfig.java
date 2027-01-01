@@ -35,7 +35,7 @@ import org.springframework.web.cors.CorsConfigurationSource;
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
-@Profile("!dev & !local") // OAuth security is not active in development or trusted local mode
+@Profile("!local")
 public class SecurityConfig {
 
     @Value("${app.frontend.url}")

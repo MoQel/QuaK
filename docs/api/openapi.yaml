@@ -6,11 +6,10 @@ info:
 
     ## Authentication
 
-    **Development Mode** (`dev` profile): Use HTTP Basic Auth
-    - Username: `admin`
-    - Password: `admin`
+    Requests use the session cookie. Sign in with Google or GitHub, or as a guest with `POST /api/auth/guest`.
+    With the `local` profile, every request is authenticated as the local user.
 
-    **Production Mode**: OAuth2/OIDC via Google
+    Changing requests also need the value of the `XSRF-TOKEN` cookie in the `X-XSRF-TOKEN` header.
   contact:
     name: QuaK Development Team
     email: quak@kit.edu
@@ -22,7 +21,7 @@ servers:
 - url: http://localhost:8080
   description: Local Development Server
 security:
-- basicAuth: []
+- session: []
 tags:
 - name: Circuit
   description: Controls operations on a quantum circuit
@@ -2182,7 +2181,7 @@ components:
           type: integer
           format: int32
   securitySchemes:
-    basicAuth:
-      type: http
-      description: "HTTP Basic Authentication (dev mode: admin/admin)"
-      scheme: basic
+    session:
+      type: apiKey
+      name: JSESSIONID
+      in: cookie

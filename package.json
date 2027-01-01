@@ -25,6 +25,7 @@
         "build:extension": "cd vscode-extension && npm run build",
         "package:extension": "cd vscode-extension && npm run check:vsix",
         "dev:backend": "cd backend && ./gradlew bootRun -PjvmArgs=-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=5005",
+        "dev:backend:local": "npm run dev:backend -- -Dspring.profiles.active=local",
         "dev:frontend": "cd frontend && npm run dev",
         "build": "npm run build:backend",
         "build:backend": "cd backend && ./gradlew buildProduction",
