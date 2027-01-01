@@ -190,7 +190,7 @@ tasks.named("bootRun") {
 		}
 	}
 
-	// Pass system properties (like -Dspring.profiles.active=dev) to the application
+	// Pass system properties (like -Dspring.profiles.active=local) to the application
 	systemProperties System.properties
 
 	// Allow passing custom JVM arguments via -PjvmArgs="..."
@@ -198,10 +198,7 @@ tasks.named("bootRun") {
 		jvmArgs(project.property('jvmArgs').toString().split('\\s+'))
 	}
 
-	// Local development defaults: no login, frontend on the Vite dev server
-	if (!System.getProperty('spring.profiles.active') && !environment.containsKey('SPRING_PROFILES_ACTIVE')) {
-		systemProperty 'spring.profiles.active', 'local'
-	}
+	// The frontend runs on the Vite dev server
 	if (!environment.containsKey('FRONTEND_URL')) {
 		environment 'FRONTEND_URL', 'http://localhost:5173'
 	}
@@ -335,9 +332,12 @@ openApi {
     outputDir.set(file("$projectDir/../docs/api"))
     outputFileName.set("openapi.yaml")
     waitTimeInSeconds.set(120)
-    // Run with dev profile so that it matches development expectations 
-    // and doesn't require production secrets
+    // The in-memory database lets the task run without MariaDB
     customBootRun {
-        args.set(["--spring.profiles.active=dev"])
+        args.set([
+            "--spring.profiles.active=local",
+            "--spring.datasource.url=jdbc:h2:mem:openapi;DB_CLOSE_DELAY=-1",
+            "--spring.datasource.driver-class-name=org.h2.Driver"
+        ])
     }
 }

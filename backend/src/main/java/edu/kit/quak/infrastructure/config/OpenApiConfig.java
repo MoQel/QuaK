@@ -18,11 +18,6 @@ import org.springframework.context.annotation.Configuration;
  * OpenAPI / Swagger configuration for the QuaK API documentation. This class
  * configures the API
  * metadata displayed in Swagger UI.
- *
- * <p>
- * In development mode (dev profile), use HTTP Basic Auth with: - Username:
- * admin - Password:
- * admin
  */
 @Configuration
 public class OpenApiConfig {
@@ -42,11 +37,10 @@ public class OpenApiConfig {
 
                         ## Authentication
 
-                        **Development Mode** (`dev` profile): Use HTTP Basic Auth
-                        - Username: `admin`
-                        - Password: `admin`
+                        Requests use the session cookie. Sign in with Google or GitHub, or as a guest with `POST /api/auth/guest`.
+                        With the `local` profile, every request is authenticated as the local user.
 
-                        **Production Mode**: OAuth2/OIDC via Google
+                        Changing requests also need the value of the `XSRF-TOKEN` cookie in the `X-XSRF-TOKEN` header.
                         """
                     )
                     .version("0.0.1-SNAPSHOT")
@@ -54,18 +48,13 @@ public class OpenApiConfig {
                     .license(new License().name("MIT License").url("https://opensource.org/licenses/MIT"))
             )
             .servers(List.of(new Server().url("http://localhost:" + serverPort).description("Local Development Server")))
-            // Add security scheme for HTTP Basic Auth (used in dev mode)
             .components(
                 new Components().addSecuritySchemes(
-                    "basicAuth",
-                    new SecurityScheme()
-                        .type(SecurityScheme.Type.HTTP)
-                        .scheme("basic")
-                        .description("HTTP Basic Authentication (dev mode:" + " admin/admin)")
+                    "session",
+                    new SecurityScheme().type(SecurityScheme.Type.APIKEY).in(SecurityScheme.In.COOKIE).name("JSESSIONID")
                 )
             )
-            // Apply security globally
-            .addSecurityItem(new SecurityRequirement().addList("basicAuth"))
+            .addSecurityItem(new SecurityRequirement().addList("session"))
             .tags(
                 List.of(
                     new Tag().name("Authentication").description("Authentication and user session management" + " endpoints"),

@@ -2,15 +2,14 @@
 
 ## Spring profiles
 
-The profile decides how users log in. The Compose files and `./gradlew bootRun` set it, so you only need it when you start the backend another way.
+The profile decides how users log in. The Compose files and the npm scripts set it, so you only need it when you start the backend another way.
 
 | Profile | Set by | Login |
 | --- | --- | --- |
-| `local` | `docker-compose.local.yaml`, `docker-compose.dev.yaml`, `./gradlew bootRun` | none, every request is the single local user |
-| none | `docker-compose.prod.yaml` | OAuth or guest account |
-| `dev` | `./gradlew generateOpenApiDocs` | OAuth, guest account, or HTTP Basic `admin` / `admin` for Swagger UI |
+| `local` | `docker-compose.local.yaml`, `docker-compose.dev.yaml`, `npm run dev:backend:local`, `./gradlew generateOpenApiDocs` | none, every request is the single local user |
+| none | `docker-compose.prod.yaml`, `npm run dev:backend`, `./gradlew bootRun` | OAuth or guest account |
 
-To start `bootRun` with another profile, pass it as a system property, for example `./gradlew bootRun -Dspring.profiles.active=dev`.
+To start `bootRun` with another profile, pass it as a system property, for example `./gradlew bootRun -Dspring.profiles.active=local`.
 
 ## Guest accounts
 

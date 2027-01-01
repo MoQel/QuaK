@@ -48,7 +48,7 @@ Install the npm workspace dependencies once from the repository root. The fronte
 npm ci
 ```
 
-During development, QuaK runs with the `local` profile: there is no login and no OAuth credentials are needed.
+No OAuth credentials are needed for development, QuaK can run without a login.
 
 All setups in this README use port `8080`, so only one of them can run at a time. Stop the others first, for example with `docker compose -f docker-compose.local.yaml down`.
 
@@ -62,10 +62,10 @@ The database runs in Docker, the backend and the frontend run on your machine. F
     docker compose -f docker-compose.dev.yaml up -d database
     ```
 
-2. Start the backend. It serves the API on port `8080` and accepts a debugger on port `5005`:
+2. Start the backend without a login. It serves the API on port `8080` and accepts a debugger on port `5005`:
 
     ```bash
-    npm run dev:backend
+    npm run dev:backend:local
     ```
 
 3. In a second terminal, start the frontend:
@@ -74,7 +74,9 @@ The database runs in Docker, the backend and the frontend run on your machine. F
     npm run dev:frontend
     ```
 
-4. Open `http://localhost:5173`. QuaK opens the project dashboard directly.
+4. Open `http://localhost:5173`. QuaK opens the project dashboard directly, every request is the same local user.
+
+    To work with the login, start the backend with `npm run dev:backend` in step 2 instead. You can then sign in as a guest, or with Google or GitHub. Both providers need their credentials in `backend/.env` and a registered callback URL as described in [Production](#production), with `http://localhost:8080` as `<FRONTEND_URL>`. Guest accounts are deleted after two hours of inactivity.
 
 The code editor's language servers are optional. Without them, the backend starts normally and logs that LSP support is disabled. To use them, follow [`backend/lsp/README.md`](backend/lsp/README.md) once.
 
