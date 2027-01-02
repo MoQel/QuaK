@@ -10,7 +10,7 @@ export const ImportSummary: React.FC<{ pendingImport: ImportResponse }> = ({ pen
             <div className="min-w-0 text-sm">
                 <p className="truncate font-semibold">{pendingImport.fileName}</p>
                 {source.name && (
-                    <p className="text-landing-ink-muted">
+                    <p className="break-words text-landing-ink-muted">
                         from{' '}
                         {source.url ? (
                             <a

@@ -3,6 +3,7 @@ import { useLocation, useParams } from 'react-router-dom';
 import { api, ProblemDetailError } from '@/api/api.ts';
 import type { ImportResponse } from '@/api/dto/imports.ts';
 import { ProviderLoginButtons } from '@/components/auth/ProviderLoginButtons';
+import { useLoginError } from '@/components/auth/useLoginError';
 import { GUEST_DATA_NOTICE } from '@/components/guest/guestNotice';
 import { LandingAlert } from '@/components/landing/LandingAlert';
 import { useAuth } from '@/contexts/AuthContext';
@@ -28,6 +29,7 @@ export const ImportPage: React.FC = () => {
     const { importId } = useParams<{ importId: string }>();
     const { pathname } = useLocation();
     const { isAuthenticated, guestEnabled, isLoading } = useAuth();
+    const loginError = useLoginError();
     const [state, setState] = useState<LoadState>({ status: 'loading' });
 
     useEffect(() => {
@@ -68,6 +70,7 @@ export const ImportPage: React.FC = () => {
     return (
         <ImportShell>
             <h1 className="mt-3 text-3xl font-normal">Open in QuaK</h1>
+            {loginError && !isAuthenticated && <LandingAlert className="mt-5">{loginError}</LandingAlert>}
             <ImportSummary pendingImport={state.pendingImport} />
             {(isAuthenticated || guestEnabled) && <ImportForm pendingImport={state.pendingImport} />}
             {!isAuthenticated && (

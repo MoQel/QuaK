@@ -189,7 +189,7 @@ class ImportServiceTest {
     @Test
     void claim_intoSomethingThatIsNoProject_createsNoFile() {
         openImport();
-        when(projectService.retrieveProject("d-folder", user)).thenThrow(new AccessDeniedException("no project"));
+        when(projectService.retrieveProjectForUpdate("d-folder", user)).thenThrow(new AccessDeniedException("no project"));
 
         ImportTarget target = new ImportTarget.ExistingProject("d-folder");
 

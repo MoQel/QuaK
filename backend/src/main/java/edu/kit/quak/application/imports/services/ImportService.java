@@ -103,7 +103,7 @@ public class ImportService implements ImportServicePort {
     }
 
     private ClaimImportResult claimIntoProject(PendingImport pendingImport, String projectId, User user) {
-        projectService.retrieveProject(projectId, user);
+        projectService.retrieveProjectForUpdate(projectId, user);
         File file = fileService.createFileWithContent(pendingImport.fileName(), projectId, content(pendingImport), user);
         return new ClaimImportResult(projectId, file.getId(), file.getName());
     }

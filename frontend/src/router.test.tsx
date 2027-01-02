@@ -162,6 +162,19 @@ describe('landing page with original application URLs', () => {
         ).toBeInTheDocument();
     });
 
+    it('explains a cancelled sign-in on the dedicated page', async () => {
+        visit('/login?error=login_failed');
+        expect(await screen.findByText('The sign-in was cancelled or failed. Please try again.')).toBeInTheDocument();
+    });
+
+    it('returns to the remembered page when the sign-in failed', async () => {
+        rememberReturnPath('/import/imp1');
+        visit('/login?error=login_failed');
+
+        expect(await screen.findByText('Import page')).toBeInTheDocument();
+        expect(screen.getByTestId('current-path')).toHaveTextContent(/^\/import\/imp1$/);
+    });
+
     it('shows the quantum not found page for unknown routes', () => {
         visit('/does/not/exist');
         expect(screen.getByRole('heading', { name: 'This page was in superposition' })).toBeInTheDocument();

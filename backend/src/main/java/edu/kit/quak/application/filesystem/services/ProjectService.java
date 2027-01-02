@@ -113,6 +113,12 @@ public class ProjectService implements ProjectServicePort {
     }
 
     @Override
+    public Project retrieveProjectForUpdate(String pId, User user) {
+        repository.lockById(pId);
+        return retrieveProject(pId, user);
+    }
+
+    @Override
     public List<Project> listProjects(User user) {
         log.debug("Listing projects for user '{}'", user.getId());
         List<Project> ownedProjects = repository.getProjectsByOwnerId(user.getId());

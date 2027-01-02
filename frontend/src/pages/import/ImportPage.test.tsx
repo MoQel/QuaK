@@ -47,9 +47,9 @@ function mockGet(importResult: ImportResponse | Error) {
     });
 }
 
-function visit() {
+function visit(path = '/import/imp1') {
     render(
-        <MemoryRouter initialEntries={['/import/imp1']}>
+        <MemoryRouter initialEntries={[path]}>
             <Routes>
                 <Route path="/import/:importId" element={<ImportPage />} />
                 <Route path="/project/:projectId" element={<div>Project editor</div>} />
@@ -144,8 +144,19 @@ describe('ImportPage', () => {
 
         fireEvent.click(await screen.findByRole('button', { name: button }));
 
-        expect(auth.login).toHaveBeenCalledWith(provider);
-        expect(takeReturnPath()).toBe('/import/imp1');
+        expect(auth.login).toHaveBeenCalledWith(provider, '/import/imp1');
+    });
+
+    it.each([
+        ['login_failed', 'The sign-in was cancelled or failed.'],
+        ['email_exists', 'This email address is already associated with another sign-in method.'],
+    ])('explains the failed sign-in "%s" and still offers the import', async (error, message) => {
+        mockGet(pendingImport);
+        visit(`/import/imp1?error=${error}`);
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(message);
+        expect(screen.getByRole('button', { name: 'Import' })).toBeEnabled();
+        expect(screen.getByRole('button', { name: 'Continue with GitHub' })).toBeInTheDocument();
     });
 
     it('imports into a new project and opens it', async () => {

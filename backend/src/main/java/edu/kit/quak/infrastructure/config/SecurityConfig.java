@@ -4,6 +4,7 @@ import edu.kit.quak.application.user.ports.in.GuestServicePort;
 import edu.kit.quak.application.user.ports.in.OAuthSignInServicePort;
 import edu.kit.quak.infrastructure.user.in.web.security.GuestActivityFilter;
 import edu.kit.quak.infrastructure.user.in.web.security.GuestSessionAuthenticator;
+import edu.kit.quak.infrastructure.user.in.web.security.OAuth2LoginFailureHandler;
 import edu.kit.quak.infrastructure.user.in.web.security.OAuth2LoginSuccessHandler;
 import jakarta.servlet.http.HttpServletRequest;
 import java.security.MessageDigest;
@@ -90,6 +91,7 @@ public class SecurityConfig {
                     .authorizationEndpoint(authorization -> authorization.authorizationRequestResolver(authorizationRequestResolver))
                     .userInfoEndpoint(userInfo -> userInfo.userService(oAuth2UserEnrichmentService))
                     .successHandler(new OAuth2LoginSuccessHandler(signInService, guestSessionAuthenticator, frontendUrl))
+                    .failureHandler(new OAuth2LoginFailureHandler(frontendUrl))
             )
             .logout(LogoutConfigurations.apiLogout(guestService))
             .exceptionHandling(exception ->

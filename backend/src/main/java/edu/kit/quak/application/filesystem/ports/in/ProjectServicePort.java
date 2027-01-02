@@ -26,6 +26,9 @@ public interface ProjectServicePort {
     /** Retrieves a project if the user owns it. */
     Project retrieveProject(String id, User user);
 
+    /** Retrieves a project and blocks other writers that lock it until the current transaction ends. */
+    Project retrieveProjectForUpdate(String id, User user);
+
     /** Lists all projects owned by the user. */
     List<Project> listProjects(User user);
 

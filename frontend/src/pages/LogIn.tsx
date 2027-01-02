@@ -1,8 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { ArrowLeft, UserRound } from 'lucide-react';
-import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { ProviderLoginButtons } from '@/components/auth/ProviderLoginButtons';
+import { peekReturnPath } from '@/components/auth/returnPath';
+import { useLoginError } from '@/components/auth/useLoginError';
 import { GUEST_DATA_NOTICE } from '@/components/guest/guestNotice';
 import { Separator } from '@quak/ui/separator';
 import { LandingAlert } from '@/components/landing/LandingAlert';
@@ -48,17 +50,18 @@ export const LoginOptions: React.FC = () => {
 };
 
 export const LogIn: React.FC = () => {
-    const { isAuthenticated, isLoading } = useAuth();
-    const [searchParams, setSearchParams] = useSearchParams();
-    const [errorMessage, setErrorMessage] = useState<string | null>(null);
+    const { search } = useLocation();
+    const returnPath = peekReturnPath();
 
-    useEffect(() => {
-        if (searchParams.get('error') === 'email_exists') {
-            setErrorMessage('This email address is already associated with another sign-in method.');
-            searchParams.delete('error');
-            setSearchParams(searchParams);
-        }
-    }, [searchParams, setSearchParams]);
+    if (returnPath && new URLSearchParams(search).has('error')) {
+        return <Navigate to={`${returnPath}${search}`} replace />;
+    }
+    return <LogInPage />;
+};
+
+const LogInPage: React.FC = () => {
+    const { isAuthenticated, isLoading } = useAuth();
+    const errorMessage = useLoginError();
 
     if (isLoading) {
         return (

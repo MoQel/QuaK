@@ -23,6 +23,13 @@ public interface ProjectRepositoryPort extends FileElementContainerRepositoryPor
     List<Project> findAllByIds(Collection<String> ids);
 
     /**
+     * Locks a Project against concurrent writes until the current transaction ends.
+     *
+     * @param id The ID of the Project to lock.
+     */
+    void lockById(String id);
+
+    /**
      * Deletes a Project by its ID.
      *
      * @param id The ID of the Project to delete.

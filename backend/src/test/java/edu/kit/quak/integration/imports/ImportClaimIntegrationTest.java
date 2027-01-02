@@ -1,5 +1,6 @@
 package edu.kit.quak.integration.imports;
 
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin;
@@ -102,6 +103,26 @@ class ImportClaimIntegrationTest {
         return objectMapper.readTree(response);
     }
 
+    private int claimStatus(String importId, String request) throws Exception {
+        return mockMvc
+            .perform(
+                post("/api/imports/{id}/claim", importId).with(user()).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(request)
+            )
+            .andReturn()
+            .getResponse()
+            .getStatus();
+    }
+
+    private static List<Integer> runInParallel(List<Callable<Integer>> claims) throws Exception {
+        List<Integer> statuses = new ArrayList<>();
+        try (ExecutorService executor = Executors.newFixedThreadPool(claims.size())) {
+            for (Future<Integer> status : executor.invokeAll(claims)) {
+                statuses.add(status.get());
+            }
+        }
+        return statuses;
+    }
+
     @Test
     void claim_intoNewThenExistingProject_storesCodeAndNumbersDuplicates() throws Exception {
         String firstImport = createImport("Claim test");
@@ -151,28 +172,34 @@ class ImportClaimIntegrationTest {
     @Test
     void claim_concurrently_succeedsOnlyOnce() throws Exception {
         String importId = createImport("Race");
-        Callable<Integer> claim = () ->
-            mockMvc
-                .perform(
-                    post("/api/imports/{id}/claim", importId)
-                        .with(user())
-                        .with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{ \"target\": \"NEW_PROJECT\" }")
-                )
-                .andReturn()
-                .getResponse()
-                .getStatus();
+        Callable<Integer> claim = () -> claimStatus(importId, "{ \"target\": \"NEW_PROJECT\" }");
 
-        List<Integer> statuses = new ArrayList<>();
-        try (ExecutorService executor = Executors.newFixedThreadPool(4)) {
-            for (Future<Integer> status : executor.invokeAll(Collections.nCopies(4, claim))) {
-                statuses.add(status.get());
-            }
-        }
+        List<Integer> statuses = runInParallel(Collections.nCopies(4, claim));
 
         Collections.sort(statuses);
         assertEquals(List.of(201, 410, 410, 410), statuses);
+    }
+
+    @Test
+    void claim_concurrentlyIntoTheSameProject_storesEveryFile() throws Exception {
+        String projectId = claim(createImport("Shared target"), "{ \"target\": \"NEW_PROJECT\" }").get("projectId").asText();
+        String request = "{ \"target\": \"EXISTING_PROJECT\", \"projectId\": \"" + projectId + "\" }";
+        List<Callable<Integer>> claims = new ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            String importId = createImport("Parallel");
+            claims.add(() -> claimStatus(importId, request));
+        }
+
+        assertEquals(List.of(201, 201, 201, 201), runInParallel(claims));
+
+        mockMvc
+            .perform(get("/api/project/{id}", projectId).with(user()))
+            .andExpect(
+                jsonPath(
+                    "$.contents[*].name",
+                    containsInAnyOrder("Shared target.qasm", "Parallel.qasm", "Parallel (2).qasm", "Parallel (3).qasm", "Parallel (4).qasm")
+                )
+            );
     }
 
     @Test

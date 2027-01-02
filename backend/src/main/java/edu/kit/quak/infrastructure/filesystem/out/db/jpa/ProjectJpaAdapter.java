@@ -57,6 +57,11 @@ public class ProjectJpaAdapter implements ProjectRepositoryPort {
     }
 
     @Override
+    public void lockById(String pId) {
+        repository.findByIdForUpdate(pId);
+    }
+
+    @Override
     public void deleteById(String pId) {
         repository.deleteById(pId);
     }
