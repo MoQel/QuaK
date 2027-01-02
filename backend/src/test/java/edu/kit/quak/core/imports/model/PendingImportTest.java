@@ -80,7 +80,7 @@ class PendingImportTest {
         PendingImport claimed = stored(NOW.plusSeconds(60), NOW.minusSeconds(1));
 
         ImportGoneException ex = assertThrows(ImportGoneException.class, () -> claimed.ensureAvailable(NOW));
-        assertEquals("The import was already opened.", ex.getMessage());
+        assertEquals("The import was already claimed.", ex.getMessage());
     }
 
     @Test

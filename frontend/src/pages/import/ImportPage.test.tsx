@@ -212,13 +212,13 @@ describe('ImportPage', () => {
         signIn();
         mockGet(pendingImport);
         vi.mocked(api.post).mockRejectedValue(
-            new ProblemDetailError({ status: 410, detail: 'The import was already opened.' }),
+            new ProblemDetailError({ status: 410, detail: 'The import was already claimed.' }),
         );
         visit();
 
         fireEvent.click(await screen.findByRole('button', { name: 'Import' }));
 
-        expect(await screen.findByRole('alert')).toHaveTextContent('The import was already opened.');
+        expect(await screen.findByRole('alert')).toHaveTextContent('The import was already claimed.');
         expect(screen.queryByText('Project editor')).not.toBeInTheDocument();
     });
 

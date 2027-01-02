@@ -7,7 +7,7 @@ import java.time.Instant;
 import java.util.Objects;
 
 /**
- * OpenQASM code handed over by an external application that waits to be opened in QuaK. The id is
+ * OpenQASM code handed over by an external application that waits to be claimed in QuaK. The id is
  * an unguessable capability: whoever knows it may view and claim the import until it expires.
  */
 public record PendingImport(
@@ -32,7 +32,7 @@ public record PendingImport(
     }
 
     /**
-     * Creates an import that can be opened until the policy's lifetime ends. A missing name is derived
+     * Creates an import that can be claimed until the policy's lifetime ends. A missing name is derived
      * from the file name and vice versa; {@code .qasm} is appended to the file name when missing.
      */
     public static PendingImport create(
@@ -73,7 +73,7 @@ public record PendingImport(
 
     public void ensureAvailable(Instant now) {
         if (isClaimed()) {
-            throw ImportGoneException.alreadyOpened();
+            throw ImportGoneException.alreadyClaimed();
         }
         if (isExpired(now)) {
             throw ImportGoneException.expired();

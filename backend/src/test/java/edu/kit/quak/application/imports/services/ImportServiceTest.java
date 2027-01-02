@@ -176,10 +176,15 @@ class ImportServiceTest {
     }
 
     @Test
-    void claim_intoExistingProject_addsFileThroughFilesystem() {
+    void claim_intoExistingProject_addsFileWithFreeName() {
         openImport();
+        Project project = new Project("Existing", user.getId());
+        project.addChild(new File("bell.qasm", project.getId()));
         File created = new File("bell (2).qasm", "p-existing");
-        when(fileService.createFileWithContent("bell.qasm", "p-existing", BELL.getBytes(StandardCharsets.UTF_8), user)).thenReturn(created);
+        when(projectService.retrieveProjectForUpdate("p-existing", user)).thenReturn(project);
+        when(fileService.createFileWithContent("bell (2).qasm", "p-existing", BELL.getBytes(StandardCharsets.UTF_8), user)).thenReturn(
+            created
+        );
 
         ClaimImportResult claimed = service.claim("id", new ImportTarget.ExistingProject("p-existing"), user);
 
@@ -199,7 +204,7 @@ class ImportServiceTest {
     }
 
     @Test
-    void claim_marksImportAsOpenedBeforeCreatingFiles() {
+    void claim_marksImportAsClaimedBeforeCreatingFiles() {
         openImport();
         when(projectService.nextFreeProjectName(any(), eq(user))).thenAnswer(invocation -> invocation.getArgument(0));
         when(projectService.createProjectWithFile(any(), any(), any(), eq(user))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -222,6 +227,7 @@ class ImportServiceTest {
     @Test
     void claim_intoProjectTheUserDoesNotOwn_propagatesAccessDenied() {
         openImport();
+        when(projectService.retrieveProjectForUpdate("p-foreign", user)).thenReturn(new Project("Foreign", UUID.randomUUID()));
         when(fileService.createFileWithContent(any(), eq("p-foreign"), any(), eq(user))).thenThrow(
             new AccessDeniedException("file", "p-foreign")
         );

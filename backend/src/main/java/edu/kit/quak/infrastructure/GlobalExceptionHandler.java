@@ -110,7 +110,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     /**
-     * Handles an import that expired or was already opened.
+     * Handles an import that expired or was already claimed.
      * Mapped to 410 Gone.
      */
     @ExceptionHandler(ImportGoneException.class)

@@ -51,8 +51,7 @@ public class FileService extends AbstractFileElementService<File> implements Fil
     public File createFileWithContent(String name, String parentId, byte[] content, User user) {
         log.debug("Creating file '{}' with content in parent '{}' for user '{}'", name, parentId, user.getId());
         verifyOwnershipByParentId(parentId, user);
-        FileElementContainer parent = getParentById(parentId);
-        return addFile(parent, new File(parent.nextFreeChildName(name), parentId), content, user);
+        return addFile(getParentById(parentId), new File(name, parentId), content, user);
     }
 
     private File addFile(FileElementContainer parent, File element, byte[] content, User user) {

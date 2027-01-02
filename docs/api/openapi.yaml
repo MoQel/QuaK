@@ -239,7 +239,7 @@ paths:
       - Import
       summary: Hand over OpenQASM code
       description: |-
-        Stores the code for a limited time, 30 minutes by default. Open the returned `openUrl` in the user's browser to let them add the code to a project. The import can be opened once.
+        Stores the code for a limited time, 30 minutes by default. Open the returned `openUrl` in the user's browser to let them add the code to a project. The import can be claimed once.
 
         The code is not checked against the OpenQASM grammar here. QuaK shows any errors once the user opens the file.
 
@@ -1259,7 +1259,7 @@ paths:
       tags:
       - Import
       summary: Get a pending import
-      description: Returns the metadata of an import that was not opened yet.
+      description: Returns the metadata of an import that was not claimed yet.
       operationId: getImport
       parameters:
       - name: id
@@ -1269,7 +1269,7 @@ paths:
           type: string
       responses:
         "200":
-          description: The import is waiting to be opened
+          description: The import is waiting to be claimed
           content:
             application/json:
               schema:
@@ -1281,7 +1281,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
         "410":
-          description: The import expired or was already opened
+          description: The import expired or was already claimed
           content:
             application/problem+json:
               schema:
@@ -2028,7 +2028,7 @@ components:
           example: https://provideq.example.org/solve/max-cut/42
     ImportResponse:
       type: object
-      description: A pending import that waits to be opened in the user's browser.
+      description: A pending import that waits to be claimed in the user's browser.
       properties:
         id:
           type: string

@@ -56,7 +56,7 @@ public class ImportRestAdapter {
         summary = "Hand over OpenQASM code",
         description = """
         Stores the code for a limited time, 30 minutes by default. Open the returned `openUrl` in the user's browser to let \
-        them add the code to a project. The import can be opened once.
+        them add the code to a project. The import can be claimed once.
 
         The code is not checked against the OpenQASM grammar here. QuaK shows any errors once the \
         user opens the file.
@@ -99,9 +99,9 @@ public class ImportRestAdapter {
     @Operation(
         operationId = "getImport",
         summary = "Get a pending import",
-        description = "Returns the metadata of an import that was not opened yet."
+        description = "Returns the metadata of an import that was not claimed yet."
     )
-    @ApiResponse(responseCode = "200", description = "The import is waiting to be opened")
+    @ApiResponse(responseCode = "200", description = "The import is waiting to be claimed")
     @ApiResponse(
         responseCode = "404",
         description = "No import with this id exists",
@@ -109,7 +109,7 @@ public class ImportRestAdapter {
     )
     @ApiResponse(
         responseCode = "410",
-        description = "The import expired or was already opened",
+        description = "The import expired or was already claimed",
         content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class))
     )
     public ImportResponse get(@PathVariable String id) {

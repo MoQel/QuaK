@@ -9,8 +9,8 @@ public interface ImportServicePort {
     PendingImport get(String id);
 
     /**
-     * Saves the import as a file in the given target and marks it as opened, so it cannot be
-     * claimed again. Names that already exist get a numbered suffix.
+     * Saves the import as a file in the given target. It cannot be claimed again afterwards. Names
+     * that already exist get a numbered suffix.
      */
     ClaimImportResult claim(String id, ImportTarget target, User user);
 

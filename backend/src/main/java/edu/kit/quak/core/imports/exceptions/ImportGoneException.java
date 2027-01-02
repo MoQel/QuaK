@@ -6,8 +6,8 @@ public class ImportGoneException extends RuntimeException {
         super(message);
     }
 
-    public static ImportGoneException alreadyOpened() {
-        return new ImportGoneException("The import was already opened.");
+    public static ImportGoneException alreadyClaimed() {
+        return new ImportGoneException("The import was already claimed.");
     }
 
     public static ImportGoneException expired() {

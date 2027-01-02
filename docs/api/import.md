@@ -109,7 +109,7 @@ The import API is always on. These variables in `backend/.env` tune it:
 | Variable                       | Default  | Description                                                                               |
 | ------------------------------ | -------- | ----------------------------------------------------------------------------------------- |
 | `IMPORT_ALLOWED_ORIGINS`       | `*`      | Comma-separated origins allowed to call the API from a browser, e.g. `https://*.kit.edu`. |
-| `IMPORT_TTL`                   | `PT30M`  | How long an import can be opened.                                                         |
+| `IMPORT_TTL`                   | `PT30M`  | How long an import can be claimed.                                                        |
 | `IMPORT_CLEANUP_INTERVAL`      | `PT10M`  | How often expired imports are deleted.                                                    |
 | `IMPORT_MAX_CODE_LENGTH`       | `262144` | Maximum length of `code` in characters.                                                   |
 | `IMPORT_RATE_LIMIT_PER_MINUTE` | `30`     | Imports one client address may create per minute. `0` disables the limit.                 |
