@@ -81,4 +81,19 @@ public abstract class FileElementContainer extends FileElement {
             .filter(existing -> !existing.getId().equals(excludeId))
             .anyMatch(existing -> existing.getName().equalsIgnoreCase(name));
     }
+
+    /**
+     * Returns the name if no child uses it, otherwise the first free numbered variant with the
+     * number placed before the extension, e.g. "bell (2).qasm".
+     */
+    public String nextFreeChildName(String name) {
+        int dot = name.lastIndexOf('.');
+        String base = dot > 0 ? name.substring(0, dot) : name;
+        String extension = dot > 0 ? name.substring(dot) : "";
+        String candidate = name;
+        for (int number = 2; hasChildWithName(candidate, null); number++) {
+            candidate = base + " (" + number + ")" + extension;
+        }
+        return candidate;
+    }
 }

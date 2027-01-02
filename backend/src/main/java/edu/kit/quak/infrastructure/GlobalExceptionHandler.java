@@ -7,6 +7,9 @@ import edu.kit.quak.application.user.exceptions.UserNotFoundException;
 import edu.kit.quak.core.circuit.exceptions.CircuitComponentNotFoundException;
 import edu.kit.quak.core.common.exception.DomainRuleViolationException;
 import edu.kit.quak.core.common.exception.RequestedIndexOutOfBounds;
+import edu.kit.quak.core.imports.exceptions.ImportGoneException;
+import edu.kit.quak.core.imports.exceptions.ImportTooLargeException;
+import edu.kit.quak.infrastructure.imports.exceptions.ImportRateLimitExceededException;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
@@ -104,6 +107,42 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         problem.setProperty("resourceType", ex.getResourceType());
         problem.setProperty("resourceId", ex.getResourceId());
         return problem;
+    }
+
+    /**
+     * Handles an import that expired or was already claimed.
+     * Mapped to 410 Gone.
+     */
+    @ExceptionHandler(ImportGoneException.class)
+    public ProblemDetail handleImportGone(ImportGoneException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.GONE, ex.getMessage());
+        problem.setTitle("Import No Longer Available");
+        return problem;
+    }
+
+    /**
+     * Handles imports whose code exceeds the configured limit.
+     * Mapped to 413 Content Too Large.
+     */
+    @ExceptionHandler(ImportTooLargeException.class)
+    public ProblemDetail handleImportTooLarge(ImportTooLargeException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.PAYLOAD_TOO_LARGE, ex.getMessage());
+        problem.setTitle("Code Too Large");
+        problem.setProperty("maxLength", ex.getMaxLength());
+        return problem;
+    }
+
+    /**
+     * Handles clients that create too many imports.
+     * Mapped to 429 Too Many Requests with a Retry-After header.
+     */
+    @ExceptionHandler(ImportRateLimitExceededException.class)
+    public ResponseEntity<ProblemDetail> handleImportRateLimit(ImportRateLimitExceededException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage());
+        problem.setTitle("Too Many Requests");
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+            .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getRetryAfter().toSeconds()))
+            .body(problem);
     }
 
     /**

@@ -6,6 +6,8 @@ import edu.kit.quak.core.user.model.User;
 public interface FileServicePort {
     File createFile(File element, String parentId, User user);
 
+    File createFileWithContent(String name, String parentId, byte[] content, User user);
+
     File renameFile(String fId, String newName, User user);
 
     void removeFile(String id, User user);

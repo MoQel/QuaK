@@ -11,6 +11,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import edu.kit.quak.application.common.exceptions.AccessDeniedException;
 import edu.kit.quak.application.common.ports.out.DomainEventPublisherPort;
 import edu.kit.quak.application.filesystem.exception.ProjectNotFoundException;
 import edu.kit.quak.application.filesystem.ports.out.FileContentRepositoryPort;
@@ -60,6 +61,30 @@ class ProjectServiceTest {
     }
 
     @Test
+    void retrieveProjectForUpdate_returnsLockedProject() {
+        Project project = new Project("P1", testUser.getId());
+        when(repository.findByIdForUpdate("p-1")).thenReturn(Optional.of(project));
+        when(roleService.hasMinimumRole(project.getId(), testUser.getId(), ProjectRole.VIEWER)).thenReturn(true);
+
+        assertEquals(project, service.retrieveProjectForUpdate("p-1", testUser));
+    }
+
+    @Test
+    void retrieveProjectForUpdate_withoutAccess_isDenied() {
+        Project project = new Project("P1", UUID.randomUUID());
+        when(repository.findByIdForUpdate("p-1")).thenReturn(Optional.of(project));
+
+        assertThrows(AccessDeniedException.class, () -> service.retrieveProjectForUpdate("p-1", testUser));
+    }
+
+    @Test
+    void retrieveProjectForUpdate_unknownProject_throwsNotFound() {
+        when(repository.findByIdForUpdate("p-1")).thenReturn(Optional.empty());
+
+        assertThrows(ProjectNotFoundException.class, () -> service.retrieveProjectForUpdate("p-1", testUser));
+    }
+
+    @Test
     void createProject_savesProjectWithInitialFileAndMakesCreatorOwner() {
         when(repository.save(any(Project.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -81,6 +106,28 @@ class ProjectServiceTest {
         assertThrows(DuplicateNameException.class, () -> service.createProject(project, testUser));
 
         verify(repository, never()).save(any());
+    }
+
+    @Test
+    void createProjectWithFile_storesOnlyTheGivenFileAndMakesCreatorOwner() {
+        when(repository.save(any(Project.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        File file = new File("bell.qasm", null);
+        byte[] content = { 1, 2, 3 };
+
+        Project result = service.createProjectWithFile(new Project("P1"), file, content, testUser);
+
+        assertEquals(testUser.getId(), result.getOwnerId());
+        assertEquals(List.of(file), result.allFiles());
+        assertEquals(result.getId(), file.getParentId());
+        verify(fileContentRepository).saveContent(file.getId(), content);
+        verify(roleService).assignOwner(result.getId(), testUser.getId());
+    }
+
+    @Test
+    void nextFreeProjectName_numbersNameTheUserAlreadyUses() {
+        when(repository.getProjectsByOwnerId(testUser.getId())).thenReturn(List.of(new Project("Demo", testUser.getId())));
+
+        assertEquals("Demo (2)", service.nextFreeProjectName("Demo", testUser));
     }
 
     @Test

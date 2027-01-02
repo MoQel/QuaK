@@ -1,5 +1,6 @@
 package edu.kit.quak.application.filesystem.ports.in;
 
+import edu.kit.quak.core.filesystem.model.File;
 import edu.kit.quak.core.filesystem.model.Project;
 import edu.kit.quak.core.user.model.User;
 import java.util.List;
@@ -12,6 +13,10 @@ public interface ProjectServicePort {
     /** Creates a new project owned by the user. */
     Project createProject(Project container, User user);
 
+    Project createProjectWithFile(Project container, File file, byte[] content, User user);
+
+    String nextFreeProjectName(String name, User user);
+
     /** Renames a project if the user owns it. */
     Project renameProject(String pId, String newName, User user);
 
@@ -20,6 +25,9 @@ public interface ProjectServicePort {
 
     /** Retrieves a project if the user owns it. */
     Project retrieveProject(String id, User user);
+
+    /** Retrieves a project and blocks other writers that lock it until the current transaction ends. */
+    Project retrieveProjectForUpdate(String id, User user);
 
     /** Lists all projects owned by the user. */
     List<Project> listProjects(User user);

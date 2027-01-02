@@ -10,7 +10,9 @@ final class CorsConfigurations {
 
     private CorsConfigurations() {}
 
-    /** Allows credentialed requests with any header and the REST methods from the given origins on all paths. */
+    /**
+     * Allows credentialed requests with any header and the REST methods from the given origins on all paths.
+     */
     static CorsConfigurationSource allowingOrigins(String... origins) {
         CorsConfiguration configuration = new CorsConfiguration();
         configuration.setAllowedOrigins(List.of(origins));

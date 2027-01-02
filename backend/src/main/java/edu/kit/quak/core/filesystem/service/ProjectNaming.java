@@ -35,6 +35,10 @@ public final class ProjectNaming {
         );
     }
 
+    public static String nextFreeName(String name, Collection<Project> ownedProjects) {
+        return firstFree(name, names(ownedProjects));
+    }
+
     /**
      * Renames projects that move to an owner where their names are taken, using the next free number, e.g.
      * "Demo (2)". Names that are free stay as they are and are taken into account before any numbering.
@@ -53,17 +57,17 @@ public final class ProjectNaming {
             .filter(project -> !clashing.contains(project))
             .forEach(project -> taken.add(project.getName()));
         for (Project project : clashing) {
-            project.rename(nextFreeName(project.getName(), taken));
+            project.rename(firstFree(project.getName(), taken));
             taken.add(project.getName());
         }
     }
 
-    private static String nextFreeName(String name, List<String> taken) {
-        int number = 2;
-        while (isTaken(name + " (" + number + ")", taken)) {
-            number++;
+    private static String firstFree(String name, List<String> taken) {
+        String candidate = name;
+        for (int number = 2; isTaken(candidate, taken); number++) {
+            candidate = name + " (" + number + ")";
         }
-        return name + " (" + number + ")";
+        return candidate;
     }
 
     private static boolean isTaken(String name, List<String> taken) {

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { peekReturnPath, rememberReturnPath } from '@/lib/returnPath';
 import { AuthProvider, useAuth } from './AuthContext';
 
 const api = vi.hoisted(() => ({ post: vi.fn() }));
@@ -22,6 +23,7 @@ const stubAuthStatus = (status: object) =>
 describe('AuthProvider', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        sessionStorage.clear();
     });
 
     afterEach(() => {
@@ -70,6 +72,29 @@ describe('AuthProvider', () => {
 
         expect(api.post).toHaveBeenCalledWith('/api/auth/guest/upgrade');
         expect(location.href).toMatch(/\/oauth2\/authorization\/github$/);
+    });
+
+    it('remembers only the return path of the latest login', async () => {
+        stubAuthStatus({ authenticated: false, userId: null, guest: false, guestEnabled: true });
+        vi.stubGlobal('location', { href: '' });
+        const { result } = await renderAuth();
+
+        act(() => result.current.login('google', '/import/imp1'));
+        expect(peekReturnPath()).toBe('/import/imp1');
+
+        act(() => result.current.login('github'));
+        expect(peekReturnPath()).toBeNull();
+    });
+
+    it('forgets the return path of an abandoned login when continuing as guest', async () => {
+        stubAuthStatus({ authenticated: false, userId: null, guest: false, guestEnabled: true });
+        api.post.mockResolvedValue({ authenticated: true, userId: 'u-2', guest: true, guestEnabled: true });
+        rememberReturnPath('/import/imp1');
+        const { result } = await renderAuth();
+
+        await act(() => result.current.signInAsGuest());
+
+        expect(peekReturnPath()).toBeNull();
     });
 
     it.each([

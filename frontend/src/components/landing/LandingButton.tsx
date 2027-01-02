@@ -9,6 +9,7 @@ const landingButtonVariants = cva(
         variants: {
             variant: {
                 light: 'border border-landing-control-border bg-landing-surface hover:border-landing-accent hover:text-landing-accent-strong',
+                accent: 'bg-landing-accent text-white hover:bg-landing-accent-strong disabled:cursor-not-allowed disabled:opacity-50',
                 dark: 'bg-landing-button-dark text-white hover:bg-black',
                 dashed: 'border border-dashed border-landing-control-border bg-transparent hover:border-landing-accent hover:text-landing-accent-strong disabled:cursor-wait disabled:opacity-60',
             },

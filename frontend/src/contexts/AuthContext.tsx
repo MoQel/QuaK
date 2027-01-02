@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, R
 import { api } from '@/api/api';
 import { API_BASE_URL } from '@/api/backendUrls';
 import type { AuthStatusResponse } from '@/api/dto/auth';
+import { rememberReturnPath, takeReturnPath } from '@/lib/returnPath';
 import { QuantumErrorPage } from '@/pages/error/QuantumErrorPage';
 
 // Minimal user identity for AuthContext
@@ -16,7 +17,8 @@ interface AuthContextType {
     isGuest: boolean;
     guestEnabled: boolean;
     isLoading: boolean;
-    login: (provider?: 'google' | 'github') => void;
+    /** Returns to `returnPath` after the login, or to the home page without it. */
+    login: (provider?: 'google' | 'github', returnPath?: string) => void;
     signInAsGuest: () => Promise<void>;
     upgradeGuest: (provider: 'google' | 'github') => Promise<void>;
     logout: () => void;
@@ -74,13 +76,16 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         void checkAuthStatus();
     }, [checkAuthStatus]);
 
-    const login = useCallback((provider: 'google' | 'github' = 'google') => {
+    const login = useCallback((provider: 'google' | 'github' = 'google', returnPath?: string) => {
+        if (returnPath) rememberReturnPath(returnPath);
+        else takeReturnPath();
         // Redirect to backend OAuth2 login endpoint
         globalThis.location.href = `${API_BASE_URL}/oauth2/authorization/${provider}`;
     }, []);
 
     const signInAsGuest = useCallback(async () => {
         const data = await api.post<AuthStatusResponse>('/api/auth/guest');
+        takeReturnPath();
         if (data.userId) {
             setUser({ userId: data.userId, guest: true });
         }

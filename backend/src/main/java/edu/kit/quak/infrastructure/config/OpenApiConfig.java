@@ -10,7 +10,6 @@ import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.servers.Server;
 import io.swagger.v3.oas.models.tags.Tag;
 import java.util.List;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -26,9 +25,6 @@ import org.springframework.context.annotation.Configuration;
  */
 @Configuration
 public class OpenApiConfig {
-
-    @Value("${server.port:8080}")
-    private String serverPort;
 
     @Bean
     public OpenAPI quakOpenAPI() {
@@ -53,7 +49,7 @@ public class OpenApiConfig {
                     .contact(new Contact().name("QuaK Development Team").email("quak@kit.edu"))
                     .license(new License().name("MIT License").url("https://opensource.org/licenses/MIT"))
             )
-            .servers(List.of(new Server().url("http://localhost:" + serverPort).description("Local Development Server")))
+            .servers(List.of(new Server().url("/").description("The QuaK instance that serves this documentation")))
             // Add security scheme for HTTP Basic Auth (used in dev mode)
             .components(
                 new Components().addSecuritySchemes(
@@ -76,7 +72,10 @@ public class OpenApiConfig {
                     new Tag().name("Files").description("File management operations"),
                     new Tag().name("Operation Definitions").description("Definitions of quantum operations"),
                     new Tag().name("Circuit").description("Controls operations on a quantum circuit"),
-                    new Tag().name("Editor State").description("Editor state of a project")
+                    new Tag().name("Editor State").description("Editor state of a project"),
+                    new Tag()
+                        .name("Import")
+                        .description("Public API for external applications that open OpenQASM code in QuaK. No authentication required.")
                 )
             );
     }

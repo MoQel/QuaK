@@ -87,6 +87,13 @@ class LocalSecurityIntegrationTest {
         mockMvc.perform(get("/api/project")).andExpect(status().isOk()).andExpect(jsonPath("$[*].id", not(hasItem(projectId))));
     }
 
+    @Test
+    void importApiNeedsNoCsrfToken() throws Exception {
+        mockMvc
+            .perform(post("/api/v1/imports").contentType(MediaType.APPLICATION_JSON).content("{ \"code\": \"qubit q;\" }"))
+            .andExpect(status().isCreated());
+    }
+
     /** Every request is authenticated here, so the token is what keeps other sites from acting as the local user. */
     @Test
     void unsafeRequestsWithoutCsrfTokenAreRejected() throws Exception {

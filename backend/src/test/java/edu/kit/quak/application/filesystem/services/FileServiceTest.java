@@ -3,14 +3,17 @@ package edu.kit.quak.application.filesystem.services;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import edu.kit.quak.application.circuit.ports.in.CircuitServicePort;
+import edu.kit.quak.application.common.exceptions.AccessDeniedException;
 import edu.kit.quak.application.filesystem.delegator.FileElementContainerRepositoryDelegator;
 import edu.kit.quak.application.filesystem.ports.out.FileContentRepositoryPort;
 import edu.kit.quak.application.filesystem.ports.out.FileRepositoryPort;
 import edu.kit.quak.application.user.ports.in.ProjectRoleServicePort;
+import edu.kit.quak.core.filesystem.exception.DuplicateNameException;
 import edu.kit.quak.core.filesystem.model.File;
 import edu.kit.quak.core.filesystem.model.Project;
 import edu.kit.quak.core.user.model.ProjectRole;
@@ -81,6 +84,47 @@ class FileServiceTest {
         assertTrue(parent.getContents().contains(result));
         assertEquals(parentId, result.getParentId());
         verify(delegator).save(parent);
+    }
+
+    @Test
+    void createFileWithContent_storesContent() {
+        String parentId = "p-1";
+        Project parent = new Project("P", testUserId);
+        parent.setId(parentId);
+        byte[] content = { 1, 2, 3 };
+
+        when(roleService.hasMinimumRole(eq(parentId), eq(testUserId), any(ProjectRole.class))).thenReturn(true);
+        when(delegator.findContainerById(parentId)).thenReturn(Optional.of(parent));
+        when(delegator.save(parent)).thenReturn(parent);
+
+        File result = service.createFileWithContent("bell.qasm", parentId, content, testUser);
+
+        assertEquals("bell.qasm", result.getName());
+        assertTrue(parent.getContents().contains(result));
+        verify(contentRepository).saveContent(result.getId(), content);
+    }
+
+    @Test
+    void createFileWithContent_withTakenName_isRejected() {
+        String parentId = "p-1";
+        Project parent = new Project("P", testUserId);
+        parent.setId(parentId);
+        parent.addChild(new File("bell.qasm", parentId));
+
+        when(roleService.hasMinimumRole(eq(parentId), eq(testUserId), any(ProjectRole.class))).thenReturn(true);
+        when(delegator.findContainerById(parentId)).thenReturn(Optional.of(parent));
+
+        assertThrows(DuplicateNameException.class, () -> service.createFileWithContent("bell.qasm", parentId, new byte[0], testUser));
+        verify(delegator, never()).save(any());
+    }
+
+    @Test
+    void createFileWithContent_withoutOwnership_isDenied() {
+        String parentId = "p-1";
+        when(roleService.hasMinimumRole(eq(parentId), eq(testUserId), any(ProjectRole.class))).thenReturn(false);
+
+        assertThrows(AccessDeniedException.class, () -> service.createFileWithContent("bell.qasm", parentId, new byte[0], testUser));
+        verify(delegator, never()).save(any());
     }
 
     @Test
