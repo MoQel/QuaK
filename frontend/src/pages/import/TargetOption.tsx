@@ -10,7 +10,7 @@ interface TargetOptionProps {
 
 export const TargetOption: React.FC<TargetOptionProps> = ({ label, checked, disabled, onSelect, children }) => (
     <label
-        className={`flex items-start gap-3 rounded-xl border border-landing-border-strong p-4 has-[:checked]:border-landing-accent ${
+        className={`flex items-start gap-3 rounded-xl border border-landing-border-strong p-4 has-[input:checked]:border-landing-accent ${
             disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'
         }`}
     >
