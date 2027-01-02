@@ -11,6 +11,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import edu.kit.quak.application.common.exceptions.AccessDeniedException;
 import edu.kit.quak.application.common.ports.out.DomainEventPublisherPort;
 import edu.kit.quak.application.filesystem.exception.ProjectNotFoundException;
 import edu.kit.quak.application.filesystem.ports.out.FileContentRepositoryPort;
@@ -57,6 +58,30 @@ class ProjectServiceTest {
         service = new ProjectService(repository, fileContentRepository, roleService, eventPublisher);
         testUser = new User();
         testUser.setId(UUID.randomUUID());
+    }
+
+    @Test
+    void retrieveProjectForUpdate_returnsLockedProject() {
+        Project project = new Project("P1", testUser.getId());
+        when(repository.findByIdForUpdate("p-1")).thenReturn(Optional.of(project));
+        when(roleService.hasMinimumRole(project.getId(), testUser.getId(), ProjectRole.VIEWER)).thenReturn(true);
+
+        assertEquals(project, service.retrieveProjectForUpdate("p-1", testUser));
+    }
+
+    @Test
+    void retrieveProjectForUpdate_withoutAccess_isDenied() {
+        Project project = new Project("P1", UUID.randomUUID());
+        when(repository.findByIdForUpdate("p-1")).thenReturn(Optional.of(project));
+
+        assertThrows(AccessDeniedException.class, () -> service.retrieveProjectForUpdate("p-1", testUser));
+    }
+
+    @Test
+    void retrieveProjectForUpdate_unknownProject_throwsNotFound() {
+        when(repository.findByIdForUpdate("p-1")).thenReturn(Optional.empty());
+
+        assertThrows(ProjectNotFoundException.class, () -> service.retrieveProjectForUpdate("p-1", testUser));
     }
 
     @Test

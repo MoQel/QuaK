@@ -15,6 +15,7 @@ import edu.kit.quak.core.user.model.ProjectRole;
 import edu.kit.quak.core.user.model.User;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
@@ -114,8 +115,9 @@ public class ProjectService implements ProjectServicePort {
 
     @Override
     public Project retrieveProjectForUpdate(String pId, User user) {
-        repository.lockById(pId);
-        return retrieveProject(pId, user);
+        Project project = orNotFound(repository.findByIdForUpdate(pId), pId);
+        verifyAccess(project, user);
+        return project;
     }
 
     @Override
@@ -147,12 +149,14 @@ public class ProjectService implements ProjectServicePort {
     }
 
     private Project retrieveWithoutAuth(String id) {
-        return repository
-            .findById(id)
-            .orElseThrow(() -> {
-                log.warn("Project not found. projectId={}", id);
-                return new ProjectNotFoundException(id);
-            });
+        return orNotFound(repository.findById(id), id);
+    }
+
+    private static Project orNotFound(Optional<Project> project, String id) {
+        return project.orElseThrow(() -> {
+            log.warn("Project not found. projectId={}", id);
+            return new ProjectNotFoundException(id);
+        });
     }
 
     /**

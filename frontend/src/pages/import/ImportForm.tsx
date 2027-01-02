@@ -1,7 +1,10 @@
 import React, { SubmitEvent, useState } from 'react';
 import type { ImportResponse } from '@/api/dto/imports.ts';
 import { LandingAlert } from '@/components/landing/LandingAlert';
+import { LandingButton } from '@/components/landing/LandingButton';
 import { useAuth } from '@/contexts/AuthContext';
+import { Input } from '@quak/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@quak/ui/select';
 import { TargetOption } from './TargetOption';
 import { useClaimImport } from './useClaimImport';
 import { useOwnedProjects } from './useOwnedProjects';
@@ -9,7 +12,7 @@ import { useOwnedProjects } from './useOwnedProjects';
 type Target = 'NEW_PROJECT' | 'EXISTING_PROJECT';
 
 const FIELD =
-    'mt-2 block w-full rounded-lg border border-landing-border-strong bg-landing-surface px-3 py-2 text-sm text-landing-ink focus:border-landing-accent focus:outline-none';
+    'mt-2 w-full border-landing-border-strong bg-landing-surface focus-visible:border-landing-accent focus-visible:ring-landing-accent/30';
 
 export const ImportForm: React.FC<{ pendingImport: ImportResponse }> = ({ pendingImport }) => {
     const userId = useAuth().user?.userId;
@@ -33,14 +36,14 @@ export const ImportForm: React.FC<{ pendingImport: ImportResponse }> = ({ pendin
 
     return (
         <form onSubmit={submit} className="mt-6 space-y-4 text-left">
-            <fieldset className="space-y-3">
+            <fieldset className="min-w-0 space-y-3">
                 <legend className="sr-only">Where to add the code</legend>
                 <TargetOption
                     label="New project"
                     checked={target === 'NEW_PROJECT'}
                     onSelect={() => setTarget('NEW_PROJECT')}
                 >
-                    <input
+                    <Input
                         aria-label="Project name"
                         value={projectName}
                         onChange={(e) => setProjectName(e.target.value)}
@@ -58,32 +61,35 @@ export const ImportForm: React.FC<{ pendingImport: ImportResponse }> = ({ pendin
                     {projects.length === 0 ? (
                         <span className="mt-1 block text-landing-ink-muted">{noProjectsHint}</span>
                     ) : (
-                        <select
-                            aria-label="Project"
-                            value={projectId}
-                            onChange={(e) => setSelectedProjectId(e.target.value)}
-                            onFocus={() => setTarget('EXISTING_PROJECT')}
-                            className={FIELD}
-                        >
-                            {projects.map((project) => (
-                                <option key={project.id} value={project.id}>
-                                    {project.name}
-                                </option>
-                            ))}
-                        </select>
+                        <Select value={projectId} onValueChange={setSelectedProjectId}>
+                            <SelectTrigger
+                                aria-label="Project"
+                                onFocus={() => setTarget('EXISTING_PROJECT')}
+                                className={FIELD}
+                            >
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent className="quak-landing text-left w-(--radix-select-trigger-width) border-landing-border-strong bg-landing-surface text-landing-ink">
+                                {projects.map((project) => (
+                                    <SelectItem
+                                        key={project.id}
+                                        value={project.id}
+                                        className="focus:bg-landing-surface-tint"
+                                    >
+                                        {project.name}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
                     )}
                 </TargetOption>
             </fieldset>
 
             {error && <LandingAlert className="mt-5">{error}</LandingAlert>}
 
-            <button
-                type="submit"
-                disabled={!canSubmit}
-                className="w-full rounded-xl bg-landing-accent px-4 py-3 text-sm font-semibold text-white transition hover:bg-landing-accent-strong disabled:cursor-not-allowed disabled:opacity-50"
-            >
+            <LandingButton type="submit" variant="accent" disabled={!canSubmit}>
                 {submitting ? 'Importing…' : 'Import'}
-            </button>
+            </LandingButton>
         </form>
     );
 };

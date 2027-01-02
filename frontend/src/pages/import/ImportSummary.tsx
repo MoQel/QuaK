@@ -1,6 +1,7 @@
 import React from 'react';
 import { FileCode2 } from 'lucide-react';
 import type { ImportResponse } from '@/api/dto/imports.ts';
+import { LandingExternalLink } from '@/components/landing/LandingExternalLink';
 
 export const ImportSummary: React.FC<{ pendingImport: ImportResponse }> = ({ pendingImport }) => {
     const { source } = pendingImport;
@@ -13,14 +14,12 @@ export const ImportSummary: React.FC<{ pendingImport: ImportResponse }> = ({ pen
                     <p className="break-words text-landing-ink-muted">
                         from{' '}
                         {source.url ? (
-                            <a
+                            <LandingExternalLink
                                 href={source.url}
-                                target="_blank"
-                                rel="noopener noreferrer"
                                 className="underline hover:text-landing-accent-strong"
                             >
                                 {source.name}
-                            </a>
+                            </LandingExternalLink>
                         ) : (
                             source.name
                         )}

@@ -10,10 +10,6 @@ Every QuaK instance serves its own API reference, no tools or code needed:
 2. Press **Execute**. The request is already filled with an example.
 3. Open the `openUrl` from the response in a new tab.
 
-The reference describes every field, limit and error. To generate a client, use the OpenAPI specification at `https://<quak-instance>/api-docs/public`.
-
-Swagger UI also offers the definition `internal`. It serves the QuaK frontend, requires a signed-in user for project data and can change at any time.
-
 ## How it works
 
 The handover takes two steps: your application sends the code, then the user's browser opens it.
@@ -35,7 +31,7 @@ sequenceDiagram
 ```
 
 1. **Send the code.** `POST /api/v1/imports` stores the code for 30 minutes. QuaK does not check it against the OpenQASM grammar.
-2. **Open `openUrl`.** Navigate the user's browser to the returned URL. QuaK shows the file name and the source, and lets the user add the file to a new or an existing project. Your `name` is only a suggestion the user can change, the `fileName` is fixed. Names that are already taken get a number, for example `bell (2).qasm`. Users who are not signed in continue as a guest without any login, or sign in first and come back to the import. If an operator disabled guest accounts, users have to sign in.
+2. **Open `openUrl`.** Navigate the user's browser to the returned URL. QuaK shows the file name and the source, and lets the user add the file to a new or an existing project. Your `name` is only a suggestion the user can change, the `fileName` is fixed. Names that are already taken get a number, for example `bell (2).qasm`. Users who are not signed in continue as a guest without any login, or sign in first and come back to the import. If guest accounts are disabled, users have to sign in.
 
 Each import can be added to a project once. After that or after the link expired `GET /api/v1/imports/{id}` answers `410 Gone`, and `404 Not Found` once QuaK has deleted the expired import.
 
@@ -96,7 +92,7 @@ Do not send credentials (`credentials: 'include'`). The endpoint does not use th
 
 ## Sending the code from a server
 
-Your server can send the request as well and hand `openUrl` to the browser. The rate limit counts per client address, so all your users then share the limit of your server. Ask the operator of the QuaK instance to raise it if needed.
+Your server can send the request as well and hand `openUrl` to the browser. The rate limit counts per client address, so all users then share the limit of your server. Ask to raise it if needed.
 
 ## Errors
 

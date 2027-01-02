@@ -3,6 +3,7 @@ package edu.kit.quak.application.filesystem.ports.out;
 import edu.kit.quak.core.filesystem.model.Project;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface ProjectRepositoryPort extends FileElementContainerRepositoryPort<Project> {
@@ -23,11 +24,12 @@ public interface ProjectRepositoryPort extends FileElementContainerRepositoryPor
     List<Project> findAllByIds(Collection<String> ids);
 
     /**
-     * Locks a Project against concurrent writes until the current transaction ends.
+     * Finds a Project and locks it against concurrent writes until the current transaction ends.
      *
-     * @param id The ID of the Project to lock.
+     * @param id The ID of the Project
+     * @return The Project, if found
      */
-    void lockById(String id);
+    Optional<Project> findByIdForUpdate(String id);
 
     /**
      * Deletes a Project by its ID.

@@ -57,8 +57,8 @@ public class ProjectJpaAdapter implements ProjectRepositoryPort {
     }
 
     @Override
-    public void lockById(String pId) {
-        repository.findByIdForUpdate(pId);
+    public Optional<Project> findByIdForUpdate(String pId) {
+        return repository.findByIdForUpdate(pId).map(projectMapper::toDomainEntity);
     }
 
     @Override

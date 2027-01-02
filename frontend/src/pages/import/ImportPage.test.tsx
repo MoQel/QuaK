@@ -34,6 +34,7 @@ const pendingImport: ImportResponse = {
 
 const projects = [
     { id: 'p-own', name: 'Mine', owner: { userId: 'u1' } },
+    { id: 'p-second', name: 'My second', owner: { userId: 'u1' } },
     { id: 'p-shared', name: 'Shared with me', owner: { userId: 'someone-else' } },
 ];
 
@@ -186,14 +187,18 @@ describe('ImportPage', () => {
     it('offers only owned projects as existing target', async () => {
         signIn();
         mockGet(pendingImport);
-        vi.mocked(api.post).mockResolvedValue({ projectId: 'p-own', fileId: 'f-new', fileName: 'bell.qasm' });
+        Element.prototype.scrollIntoView = vi.fn();
+        vi.mocked(api.post).mockResolvedValue({ projectId: 'p-second', fileId: 'f-new', fileName: 'bell.qasm' });
         visit();
 
         const select = await screen.findByRole('combobox', { name: 'Project' });
-        await waitFor(() => expect(select).toHaveValue('p-own'));
-        expect(screen.queryByRole('option', { name: 'Shared with me' })).not.toBeInTheDocument();
+        expect(select).toHaveTextContent('Mine');
+        fireEvent.focus(select);
+        expect(screen.getByRole('radio', { name: 'Add to existing project' })).toBeChecked();
 
-        fireEvent.click(screen.getByRole('radio', { name: /Add to existing project/ }));
+        fireEvent.keyDown(select, { key: 'Enter' });
+        expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Mine', 'My second']);
+        fireEvent.keyDown(screen.getByRole('option', { name: 'My second' }), { key: 'Enter' });
         fireEvent.click(screen.getByRole('button', { name: 'Import' }));
 
         await waitFor(() =>
@@ -201,7 +206,7 @@ describe('ImportPage', () => {
                 '/api/imports/imp1/claim',
                 {
                     target: 'EXISTING_PROJECT',
-                    projectId: 'p-own',
+                    projectId: 'p-second',
                 },
                 { skipRedirect: true },
             ),
