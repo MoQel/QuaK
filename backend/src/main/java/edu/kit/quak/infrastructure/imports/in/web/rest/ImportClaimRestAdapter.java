@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 /** Lets the signed-in user add a pending import to one of their projects. Used by the QuaK frontend. */
 @RestController
 @RequestMapping("/api/imports")
-@Tag(name = "Import")
+@Tag(name = "Projects")
 public class ImportClaimRestAdapter {
 
     private final ImportServicePort importService;

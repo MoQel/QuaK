@@ -29,7 +29,7 @@ vi.mock('./components/Layout', async () => {
     };
 });
 
-import { rememberReturnPath, takeReturnPath } from './components/auth/returnPath';
+import { rememberReturnPath, takeReturnPath } from './lib/returnPath';
 import { router } from './router';
 
 function RouteHarness() {

@@ -19,8 +19,8 @@ info:
     url: https://opensource.org/licenses/MIT
   version: 0.0.1-SNAPSHOT
 servers:
-- url: http://localhost:8080
-  description: Local Development Server
+- url: /
+  description: The QuaK instance that serves this documentation
 security:
 - basicAuth: []
 tags:
@@ -277,7 +277,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
         "422":
-          description: "The name, file name or source URL is invalid"
+          description: "The name, file name or source is invalid"
           content:
             application/problem+json:
               schema:
@@ -470,7 +470,7 @@ paths:
   /api/imports/{id}/claim:
     post:
       tags:
-      - Import
+      - Projects
       summary: Add a pending import to a project
       description: Saves the code as a file in a new or an existing project of the
         signed-in user. The import cannot be claimed again afterwards. Existing names
@@ -2004,9 +2004,9 @@ components:
           example: MaxCut QAOA
         fileName:
           type: string
-          description: Name of the file created in the project. The .qasm extension
-            is added when missing. Must not contain path separators. Defaults to the
-            name.
+          description: "Name of the file created in the project. The .qasm extension\
+            \ is added when missing. At most 100 characters including the extension,\
+            \ no path separators or reserved characters. Defaults to the name."
           example: maxcut.qasm
         source:
           $ref: "#/components/schemas/ImportSourceDto"

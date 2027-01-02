@@ -8,7 +8,7 @@ import Profile from './pages/Profile';
 import Settings from './pages/Settings';
 import { QuantumErrorPage, RouteErrorPage } from './pages/error/QuantumErrorPage';
 import ImportPage from './pages/import/ImportPage';
-import { takeReturnPath } from './components/auth/returnPath';
+import { takeReturnPath } from './lib/returnPath';
 import Layout from './components/Layout';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ProtectedRoute } from './components/ProtectedRoute';

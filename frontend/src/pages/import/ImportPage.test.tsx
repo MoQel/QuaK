@@ -3,7 +3,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { api, ProblemDetailError } from '@/api/api.ts';
 import type { ImportResponse } from '@/api/dto/imports.ts';
-import { rememberReturnPath, takeReturnPath } from '@/components/auth/returnPath';
+import { rememberReturnPath, takeReturnPath } from '@/lib/returnPath';
 import { ImportPage } from './ImportPage';
 import { openFileOnNextVisit } from './openFileOnNextVisit';
 

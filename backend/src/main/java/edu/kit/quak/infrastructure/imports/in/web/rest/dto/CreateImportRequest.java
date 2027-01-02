@@ -21,7 +21,7 @@ public record CreateImportRequest(
     String name,
     @Schema(
         description = "Name of the file created in the project. The .qasm extension is added when missing. " +
-            "Must not contain path separators. Defaults to the name.",
+            "At most 100 characters including the extension, no path separators or reserved characters. Defaults to the name.",
         example = "maxcut.qasm"
     )
     String fileName,

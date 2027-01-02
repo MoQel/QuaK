@@ -1,6 +1,7 @@
 package edu.kit.quak.infrastructure.config;
 
 import edu.kit.quak.infrastructure.imports.config.ImportProperties;
+import edu.kit.quak.infrastructure.imports.in.web.rest.ImportRestAdapter;
 import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -25,7 +26,7 @@ public class PublicApiSecurityConfig {
     public SecurityFilterChain publicApiSecurityFilterChain(HttpSecurity http, ImportProperties importProperties) throws Exception {
         CorsConfiguration cors = importCors(importProperties.allowedOrigins());
         return http
-            .securityMatcher(PublicApiPaths.IMPORTS, PublicApiPaths.IMPORTS + "/**")
+            .securityMatcher(ImportRestAdapter.PATH, ImportRestAdapter.PATH + "/**")
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .csrf(AbstractHttpConfigurer::disable)
             .cors(configurer -> configurer.configurationSource(request -> cors))

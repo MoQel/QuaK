@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { peekReturnPath, rememberReturnPath } from '@/components/auth/returnPath';
+import { peekReturnPath, rememberReturnPath } from '@/lib/returnPath';
 import { AuthProvider, useAuth } from './AuthContext';
 
 const api = vi.hoisted(() => ({ post: vi.fn() }));

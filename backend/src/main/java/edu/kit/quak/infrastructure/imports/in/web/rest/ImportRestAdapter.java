@@ -2,8 +2,6 @@ package edu.kit.quak.infrastructure.imports.in.web.rest;
 
 import edu.kit.quak.application.imports.ports.in.ImportServicePort;
 import edu.kit.quak.core.imports.model.PendingImport;
-import edu.kit.quak.infrastructure.config.PublicApiPaths;
-import edu.kit.quak.infrastructure.imports.exceptions.ImportRateLimitExceededException;
 import edu.kit.quak.infrastructure.imports.in.web.rest.dto.CreateImportRequest;
 import edu.kit.quak.infrastructure.imports.in.web.rest.dto.ImportResponse;
 import edu.kit.quak.infrastructure.imports.in.web.rest.mapper.ImportDtoMapper;
@@ -13,7 +11,6 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.net.URI;
 import org.springframework.beans.factory.annotation.Value;
@@ -34,26 +31,21 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
  * after opening {@code openUrl} in the browser.
  */
 @RestController
-@RequestMapping(PublicApiPaths.IMPORTS)
+@RequestMapping(ImportRestAdapter.PATH)
 @SecurityRequirements
-@Tag(name = "Import", description = PublicApiPaths.IMPORT_TAG_DESCRIPTION)
+@Tag(name = "Import")
 public class ImportRestAdapter {
+
+    public static final String PATH = "/api/v1/imports";
 
     private static final String PROBLEM_JSON = MediaType.APPLICATION_PROBLEM_JSON_VALUE;
 
     private final ImportServicePort importService;
-    private final ImportRateLimiter rateLimiter;
     private final ImportDtoMapper mapper;
     private final String frontendUrl;
 
-    public ImportRestAdapter(
-        ImportServicePort importService,
-        ImportRateLimiter rateLimiter,
-        ImportDtoMapper mapper,
-        @Value("${app.frontend.url}") String frontendUrl
-    ) {
+    public ImportRestAdapter(ImportServicePort importService, ImportDtoMapper mapper, @Value("${app.frontend.url}") String frontendUrl) {
         this.importService = importService;
-        this.rateLimiter = rateLimiter;
         this.mapper = mapper;
         this.frontendUrl = frontendUrl.endsWith("/") ? frontendUrl.substring(0, frontendUrl.length() - 1) : frontendUrl;
     }
@@ -89,7 +81,7 @@ public class ImportRestAdapter {
     )
     @ApiResponse(
         responseCode = "422",
-        description = "The name, file name or source URL is invalid",
+        description = "The name, file name or source is invalid",
         content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class))
     )
     @ApiResponse(
@@ -97,10 +89,7 @@ public class ImportRestAdapter {
         description = "Too many imports from this client, retry after the number of seconds in Retry-After",
         content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class))
     )
-    public ResponseEntity<ImportResponse> create(@Valid @RequestBody CreateImportRequest request, HttpServletRequest httpRequest) {
-        if (!rateLimiter.tryAcquire(httpRequest.getRemoteAddr())) {
-            throw new ImportRateLimitExceededException(ImportRateLimiter.WINDOW);
-        }
+    public ResponseEntity<ImportResponse> create(@Valid @RequestBody CreateImportRequest request) {
         PendingImport created = importService.create(mapper.toCommand(request));
         URI location = ServletUriComponentsBuilder.fromCurrentRequestUri().path("/{id}").buildAndExpand(created.id()).toUri();
         return ResponseEntity.created(location).body(toResponse(created));

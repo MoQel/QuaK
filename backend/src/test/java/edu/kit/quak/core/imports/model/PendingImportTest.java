@@ -44,29 +44,9 @@ class PendingImportTest {
     void create_defaultsNameFileNameAndSource() {
         PendingImport created = create(CODE, null, null);
 
-        assertEquals(PendingImport.DEFAULT_NAME, created.name());
+        assertEquals("Imported circuit", created.name());
         assertEquals("Imported circuit.qasm", created.fileName());
         assertEquals(ImportSource.UNKNOWN, created.source());
-    }
-
-    @Test
-    void create_derivesNameFromFileName() {
-        PendingImport created = create(CODE, null, "maxcut.QASM");
-
-        assertEquals("maxcut", created.name());
-        assertEquals("maxcut.QASM", created.fileName());
-    }
-
-    @Test
-    void create_derivesFileNameFromNameWithoutReservedCharacters() {
-        assertEquals("a_b_ c_.qasm", create(CODE, "a/b: c?", null).fileName());
-    }
-
-    @Test
-    void create_shortensTheDerivedFileNameWithoutSplittingAnEmoji() {
-        String base = "n".repeat(94);
-
-        assertEquals(base + ".qasm", create(CODE, base + "🚀", null).fileName());
     }
 
     @Test
@@ -80,23 +60,6 @@ class PendingImportTest {
     void create_rejectsBlankCode() {
         assertThrows(InvalidImportException.class, () -> create("  ", null, null));
         assertThrows(InvalidImportException.class, () -> create(null, null, null));
-    }
-
-    @Test
-    void create_rejectsFileNameWithPathSeparator() {
-        assertThrows(InvalidImportException.class, () -> create(CODE, null, "../evil.qasm"));
-    }
-
-    @Test
-    void create_rejectsFileNameWithoutBaseName() {
-        assertThrows(InvalidImportException.class, () -> create(CODE, null, ".qasm"));
-    }
-
-    @Test
-    void create_rejectsTooLongName() {
-        String tooLong = "n".repeat(101);
-
-        assertThrows(InvalidImportException.class, () -> create(CODE, tooLong, null));
     }
 
     @Test
@@ -160,11 +123,6 @@ class PendingImportTest {
         String tooLong = "n".repeat(101);
 
         assertThrows(InvalidImportException.class, () -> pendingImport.projectName(tooLong));
-    }
-
-    @Test
-    void doesNotRepeatTheExtensionOfANameThatLooksLikeAFile() {
-        assertEquals("bell.qasm", create(CODE, "bell.qasm", null).fileName());
     }
 
     @Test

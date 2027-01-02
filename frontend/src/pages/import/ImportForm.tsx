@@ -1,65 +1,28 @@
-import React, { SubmitEvent, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { api } from '@/api/api.ts';
-import type { ProjectDetailsResponse } from '@/api/dto/filesystem.ts';
-import type { ClaimImportRequest, ClaimImportResponse, ImportResponse } from '@/api/dto/imports.ts';
-import { takeReturnPath } from '@/components/auth/returnPath';
+import React, { SubmitEvent, useState } from 'react';
+import type { ImportResponse } from '@/api/dto/imports.ts';
 import { LandingAlert } from '@/components/landing/LandingAlert';
 import { useAuth } from '@/contexts/AuthContext';
-import { openFileOnNextVisit } from './openFileOnNextVisit';
 import { TargetOption } from './TargetOption';
+import { useClaimImport } from './useClaimImport';
+import { useOwnedProjects } from './useOwnedProjects';
 
 type Target = 'NEW_PROJECT' | 'EXISTING_PROJECT';
 
 const FIELD =
     'mt-2 block w-full rounded-lg border border-landing-border-strong bg-landing-surface px-3 py-2 text-sm text-landing-ink focus:border-landing-accent focus:outline-none';
 
-function claimErrorMessage(error: unknown): string {
-    if (!(error instanceof Error)) return 'The import failed.';
-    return error.message === 'Unauthorized' ? 'Your session has expired. Reload the page to continue.' : error.message;
-}
-
-/** Visitors who are not signed in become a guest when they submit the form. */
 export const ImportForm: React.FC<{ pendingImport: ImportResponse }> = ({ pendingImport }) => {
-    const navigate = useNavigate();
-    const { user, signInAsGuest } = useAuth();
-    const userId = user?.userId;
-    const [projects, setProjects] = useState<ProjectDetailsResponse[]>([]);
+    const userId = useAuth().user?.userId;
+    const { projects, loadFailed } = useOwnedProjects(userId);
+    const { claim, submitting, error } = useClaimImport(pendingImport.id);
     const [target, setTarget] = useState<Target>('NEW_PROJECT');
     const [projectName, setProjectName] = useState(pendingImport.name);
-    const [projectId, setProjectId] = useState('');
-    const [loadFailed, setLoadFailed] = useState(false);
-    const [submitting, setSubmitting] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+    const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
+    const projectId = selectedProjectId ?? projects[0]?.id ?? '';
 
-    useEffect(() => {
-        if (!userId) return;
-        api.get<ProjectDetailsResponse[]>('/api/project/')
-            .then((all) => {
-                const owned = all.filter((project) => project.owner?.userId === userId);
-                setProjects(owned);
-                setProjectId((current) => current || owned[0]?.id || '');
-            })
-            .catch(() => setLoadFailed(true));
-    }, [userId]);
-
-    const submit = async (event: SubmitEvent<HTMLFormElement>) => {
+    const submit = (event: SubmitEvent<HTMLFormElement>) => {
         event.preventDefault();
-        setSubmitting(true);
-        setError(null);
-        const request: ClaimImportRequest = target === 'NEW_PROJECT' ? { target, projectName } : { target, projectId };
-        try {
-            if (!userId) await signInAsGuest();
-            const claimed = await api.post<ClaimImportResponse>(`/api/imports/${pendingImport.id}/claim`, request, {
-                skipRedirect: true,
-            });
-            takeReturnPath();
-            await openFileOnNextVisit(claimed.projectId, claimed.fileId, claimed.fileName).catch(() => undefined);
-            void navigate(`/project/${claimed.projectId}`, { replace: true });
-        } catch (err) {
-            setError(claimErrorMessage(err));
-            setSubmitting(false);
-        }
+        void claim(target === 'NEW_PROJECT' ? { target, projectName } : { target, projectId });
     };
 
     let noProjectsHint = 'You do not own any projects yet.';
@@ -98,7 +61,7 @@ export const ImportForm: React.FC<{ pendingImport: ImportResponse }> = ({ pendin
                         <select
                             aria-label="Project"
                             value={projectId}
-                            onChange={(e) => setProjectId(e.target.value)}
+                            onChange={(e) => setSelectedProjectId(e.target.value)}
                             onFocus={() => setTarget('EXISTING_PROJECT')}
                             className={FIELD}
                         >

@@ -2,7 +2,17 @@
 
 External applications can hand OpenQASM code to QuaK so that their users continue working on it in the circuit editor. The import API is public, versioned under `/api/v1` and needs no account or API key.
 
-The full contract, with every field and error, is in the [OpenAPI specification](openapi.yaml) under the `Import` tag.
+## Try it
+
+Every QuaK instance serves its own API reference, no tools or code needed:
+
+1. Open `https://<quak-instance>/swagger-ui/index.html#/Import/createImport`. For a local QuaK that is <http://localhost:8080/swagger-ui/index.html#/Import/createImport>.
+2. Press **Execute**. The request is already filled with an example.
+3. Open the `openUrl` from the response in a new tab.
+
+The reference describes every field, limit and error. To generate a client, use the OpenAPI specification at `https://<quak-instance>/api-docs/public`.
+
+Swagger UI also offers the definition `internal`. It serves the QuaK frontend, requires a signed-in user for project data and can change at any time.
 
 ## How it works
 
@@ -25,9 +35,11 @@ sequenceDiagram
 ```
 
 1. **Send the code.** `POST /api/v1/imports` stores the code for 30 minutes. QuaK does not check it against the OpenQASM grammar.
-2. **Open `openUrl`.** Navigate the user's browser to the returned URL. QuaK shows the file name and the source, and lets the user choose where to save it. Users who are not signed in continue as a guest without any login, or sign in first and come back to the import. If an operator disabled guest accounts, users have to sign in.
+2. **Open `openUrl`.** Navigate the user's browser to the returned URL. QuaK shows the file name and the source, and lets the user add the file to a new or an existing project. Your `name` is only a suggestion the user can change, the `fileName` is fixed. Names that are already taken get a number, for example `bell (2).qasm`. Users who are not signed in continue as a guest without any login, or sign in first and come back to the import. If an operator disabled guest accounts, users have to sign in.
 
-Each import can be opened once. After that or after the link expired `GET /api/v1/imports/{id}` answers `410 Gone`, and `404 Not Found` once QuaK has deleted the expired import.
+Each import can be added to a project once. After that or after the link expired `GET /api/v1/imports/{id}` answers `410 Gone`, and `404 Not Found` once QuaK has deleted the expired import.
+
+Anyone who knows `openUrl` can open the import, so pass it only to the user it belongs to.
 
 ## Sending the code
 
@@ -42,17 +54,7 @@ curl -i https://quak.example.org/api/v1/imports \
   }'
 ```
 
-Only `code` is required.
-
-| Field         | Description                                                                                      |
-| ------------- | ------------------------------------------------------------------------------------------------ |
-| `code`        | OpenQASM source, stored unchanged. At most 262144 characters by default.                         |
-| `name`        | Suggested project name, at most 100 characters. Defaults to the file name or `Imported circuit`. |
-| `fileName`    | Name of the created file. `.qasm` is appended when missing. No path separators.                  |
-| `source.name` | Your application's name, shown to the user.                                                      |
-| `source.url`  | Absolute `http` or `https` link back to where the code came from.                                |
-
-A successful call answers `201 Created`:
+Only `code` is required. A successful call answers `201 Created`:
 
 ```json
 {
@@ -70,14 +72,14 @@ A successful call answers `201 Created`:
 Browsers block pop-ups that are not opened directly by a click. Open the tab synchronously in the click handler and point it at `openUrl` once the request returns:
 
 ```js
-async function openInQuak(code) {
+async function openInQuak(code, name) {
     const tab = window.open('about:blank', '_blank');
     if (!tab) throw new Error('Allow pop-ups to open the code in QuaK.');
     try {
         const response = await fetch('https://quak.example.org/api/v1/imports', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ code, source: { name: 'ProvideQ', url: location.href } }),
+            body: JSON.stringify({ code, name, source: { name: 'ProvideQ', url: location.href } }),
         });
         const body = await response.json();
         if (!response.ok) throw new Error(body.detail);
@@ -92,30 +94,13 @@ async function openInQuak(code) {
 
 Do not send credentials (`credentials: 'include'`). The endpoint does not use them and its CORS policy rejects them.
 
-[`examples/import-demo.html`](examples/import-demo.html) is a standalone page that does exactly this against a local QuaK.
+## Sending the code from a server
+
+Your server can send the request as well and hand `openUrl` to the browser. The rate limit counts per client address, so all your users then share the limit of your server. Ask the operator of the QuaK instance to raise it if needed.
 
 ## Errors
 
-Errors use [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457) with `Content-Type: application/problem+json`. `detail` holds a message you can show to your user.
-
-| Status | Meaning                                                                                  |
-| ------ | ---------------------------------------------------------------------------------------- |
-| `400`  | The body is not valid JSON, or `code` is missing or blank.                               |
-| `413`  | The code is longer than allowed. The limit is in `maxLength`.                            |
-| `415`  | The request is not `application/json`.                                                   |
-| `422`  | The name, file name or source URL is invalid.                                            |
-| `429`  | Too many imports from your address. Retry after the seconds in the `Retry-After` header. |
-
-```json
-{
-    "type": "about:blank",
-    "title": "Code Too Large",
-    "status": 413,
-    "detail": "The code exceeds the limit of 262144 characters.",
-    "instance": "/api/v1/imports",
-    "maxLength": 262144
-}
-```
+Errors use [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457). `detail` holds a message you can show to your user. After `429 Too Many Requests`, wait the seconds given in the `Retry-After` header.
 
 ## Operating QuaK
 
